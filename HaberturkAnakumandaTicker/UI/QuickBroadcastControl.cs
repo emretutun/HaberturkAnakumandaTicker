@@ -1,7 +1,7 @@
 ﻿using System;
 using System.ComponentModel;
-using System.Drawing;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
 using HaberturkAnakumandaTicker.Models;
@@ -9,15 +9,6 @@ using HaberturkAnakumandaTicker.Viz;
 
 namespace HaberturkAnakumandaTicker.UI
 {
-    /// <summary>Operatör ekranının çalışma şekli.</summary>
-    public enum QuickMode
-    {
-        /// <summary>Son dakika: tek satır (SD_TEK) ya da iki satır KJ (SD_KJ).</summary>
-        SonDakika,
-        /// <summary>Birazdan bandı (BIRAZDAN).</summary>
-        Birazdan
-    }
-
     /// <summary>
     /// Operatör ekranı: mesajı yaz → listeye ekle → seç → YAYINA AL / YAYINDAN AL.
     /// Yayına al = seçili mesajı ilgili ticker'a gönder + grafiği ekrana al.
@@ -27,12 +18,23 @@ namespace HaberturkAnakumandaTicker.UI
         private readonly TickerMessageRepository _repo = new TickerMessageRepository();
         private Broadcaster _broadcaster;
         private QuickMode _mode = QuickMode.SonDakika;
+        private bool _busy;
+        private bool _databaseAvailable;
 
         public QuickBroadcastControl()
         {
             InitializeComponent();
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
             cmbBumper.SelectedIndex = 0;
             ApplyMode();
+        }
+
+        internal void SetDatabaseAvailable(bool available)
+        {
+            _databaseAvailable = available;
+            btnRefresh.Enabled = available;
+            UpdateDraft();
+            UpdateSelection();
         }
 
         [Category("Ticker")]
@@ -46,6 +48,11 @@ namespace HaberturkAnakumandaTicker.UI
         public void Initialize(Broadcaster broadcaster)
         {
             _broadcaster = broadcaster;
+            _broadcaster.Ticker.ContentChanging += source =>
+            {
+                if (_lastSent != null && SceneConfig.For(_lastSent.MessageType).ElementSource == source)
+                    _lastSent = null;
+            };
         }
 
         /// <summary>Şu an seçili mesaj tipi.</summary>
@@ -54,6 +61,7 @@ namespace HaberturkAnakumandaTicker.UI
             get
             {
                 if (_mode == QuickMode.Birazdan) return MessageType.BIRAZDAN;
+                if (rbCift.Checked) return MessageType.SD_CIFT;
                 return rbKj.Checked ? MessageType.SD_KJ : MessageType.SD_TEK;
             }
         }
@@ -63,25 +71,55 @@ namespace HaberturkAnakumandaTicker.UI
         private void ApplyMode()
         {
             bool sd = _mode == QuickMode.SonDakika;
-            lblTitle.Text = sd ? "SON DAKİKA" : "BİRAZDAN";
-            rbTek.Visible = rbKj.Visible = sd;
+            lblTitle.Text = sd ? "Son Dakika" : "Birazdan";
+            rbTek.Visible = rbKj.Visible = rbCift.Visible = sd;
 
-            lblText1.Text = IsKj ? "Üst satır:" : "Metin:";
-            lblText2.Visible = txtText2.Visible = IsKj;
+            lblText1.Text = IsKj ? "Üst satır" : "Metin";
+            lblText2.Visible = txtText2.Visible = lblCount2.Visible = IsKj;
             lblBumper.Visible = cmbBumper.Visible = IsKj;
+            lblListHint.Visible = !IsKj;
             colText1.HeaderText = IsKj ? "Üst satır" : "Metin";
             colText2.Visible = colBumper.Visible = IsKj;
+            UpdateDraft();
+            UpdateSelection();
+        }
+
+        private void draft_TextChanged(object sender, EventArgs e)
+        {
+            UpdateDraft();
+        }
+
+        private void UpdateDraft()
+        {
+            // Yapıştırılan metni kesmeden fazla karakteri göster.
+            int limit = IsKj ? 40 : CurrentType == MessageType.SD_CIFT ? 120 : 500;
+            int first = txtText1.Text.Trim().Length;
+            int second = txtText2.Text.Trim().Length;
+            bool tooLong = first > limit || (IsKj && second > 62);
+            lblCount1.Text = first + " / " + limit;
+            lblCount2.Text = second + " / 62";
+            lblCount1.ForeColor = first > limit ? btnOff.BackColor : lblSelected.ForeColor;
+            lblCount2.ForeColor = second > 62 ? btnOff.BackColor : lblSelected.ForeColor;
+            lblModeHint.Text = tooLong ? "Sınır aşıldı" : "Yeni mesaj";
+            lblModeHint.ForeColor = tooLong ? btnOff.BackColor : lblSelected.ForeColor;
+            btnSave.Enabled = btnSaveAir.Enabled = _databaseAvailable && !_busy && first > 0 && !tooLong;
+        }
+
+        private void action_EnabledChanged(object sender, EventArgs e)
+        {
+            var button = (Button)sender;
+            button.BackColor = button.Enabled ? button.FlatAppearance.BorderColor : dgvList.ColumnHeadersDefaultCellStyle.BackColor;
         }
 
         // ------------------------------------------------------------------ liste
 
         public void ReloadData()
         {
+            if (!_databaseAvailable || _broadcaster == null) return;
             try
             {
                 var keep = Selected;
-                var list = _repo.GetByType(CurrentType)
-                    .Where(m => m.IsActive)
+                var list = _repo.GetPlayable(CurrentType)
                     .OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
                     .ToList();
                 dgvList.Rows.Clear();
@@ -91,14 +129,33 @@ namespace HaberturkAnakumandaTicker.UI
                         m.CreatedAt.ToString("dd.MM HH:mm"), m.Text1, m.Text2,
                         m.BumperType == BumperType.Yok ? "" : m.BumperType.ToString())];
                     r.Tag = m;
-                    if (keep != null && keep.Id == m.Id) { r.Selected = true; dgvList.CurrentCell = r.Cells[0]; }
                 }
-                if (keep == null) dgvList.ClearSelection();
+                dgvList.ClearSelection();
+                if (keep != null) SelectById(keep.Id);
             }
             catch (Exception ex)
             {
+                dgvList.Rows.Clear();
                 Ui.Error(ex);
             }
+            UpdateSelection();
+        }
+
+        private void dgvList_SelectionChanged(object sender, EventArgs e)
+        {
+            UpdateSelection();
+        }
+
+        private void UpdateSelection()
+        {
+            var selected = Selected;
+            bool valid = selected != null && selected.MessageType == CurrentType;
+            btnDelete.Enabled = btnAir.Enabled = _databaseAvailable && !_busy && valid;
+            lblMessagesTitle.Text = "Kayıtlı mesajlar (" + dgvList.Rows.Count + ")";
+            lblListHint.Text = !_databaseAvailable ? "MySQL bağlantısını yeniden sınayın." : dgvList.Rows.Count == 0
+                ? "Listeye mesaj eklemek için yukarıdaki alanı doldurun."
+                : "Metni giriş alanına kopyalamak için mesaja çift tıklayın.";
+            lblSelected.Text = valid ? "Seçili  •  " + selected.Text1 : "Yayın için listeden bir mesaj seçin.";
         }
 
         private TickerMessage Selected
@@ -120,6 +177,12 @@ namespace HaberturkAnakumandaTicker.UI
         {
             if (!((RadioButton)sender).Checked) return;
             ApplyMode();
+            RefreshOnAir(_lastLayers);
+            ReloadData();
+        }
+
+        private void btnRefresh_Click(object sender, EventArgs e)
+        {
             ReloadData();
         }
 
@@ -145,19 +208,21 @@ namespace HaberturkAnakumandaTicker.UI
         private void dgvList_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
             // Çift tıklama: metni giriş alanına kopyalar (düzeltip yeniden eklemek için)
-            var m = Selected;
+            if (e.RowIndex < 0 || e.ColumnIndex < 0) return;
+            var m = dgvList.Rows[e.RowIndex].Tag as TickerMessage;
             if (m == null) return;
             txtText1.Text = m.Text1;
             txtText2.Text = m.Text2 ?? "";
             cmbBumper.SelectedIndex = (int)m.BumperType;
+            txtText1.Focus();
         }
 
         private void btnOff_Click(object sender, EventArgs e)
         {
-            Do(() =>
+            DoAsync(async () =>
             {
-                _broadcaster.TakeOut(CurrentType);
-                SetOnAir(null);
+                await _broadcaster.TakeOutAsync(CurrentType);
+                RefreshOnAir(_broadcaster.ReadLayerStates());
             });
         }
 
@@ -166,11 +231,12 @@ namespace HaberturkAnakumandaTicker.UI
             var m = Selected;
             if (m == null) return;
             if (!Ui.Confirm("Seçili mesaj silinsin mi?\n\n" + m.Text1)) return;
-            Do(() =>
+            try
             {
                 _repo.Delete(m.Id);
                 ReloadData();
-            });
+            }
+            catch (Exception ex) { Ui.Error(ex); }
         }
 
         // ------------------------------------------------------------------ işlemler
@@ -210,44 +276,71 @@ namespace HaberturkAnakumandaTicker.UI
         /// <summary>Mesajı gönderir ve grafiği ekrana alır.</summary>
         private void Air(TickerMessage m)
         {
-            Do(() =>
+            DoAsync(async () =>
             {
+                if (m.MessageType != CurrentType) throw new VizException("Mesaj tipi değişti. Yeniden seçin.");
+                m = _repo.RequireCurrent(m);
                 _broadcaster.Send(m.MessageType, new[] { m });
-                _broadcaster.TakeIn(m.MessageType);
-                SetOnAir(m);
+                await _broadcaster.TakeInAsync(m.MessageType);
+                _lastSent = m;
+                RefreshOnAir(_broadcaster.ReadLayerStates());
             });
         }
 
-        private void SetOnAir(TickerMessage m)
+        private string[] _lastLayers;
+        private TickerMessage _lastSent;
+
+        internal void RefreshOnAir(string[] layers)
         {
-            if (m == null)
+            _lastLayers = layers;
+            var type = CurrentType;
+            var current = layers == null ? null : layers[SceneConfig.For(type).Layer == SceneConfig.LayerMain ? 0 : 1];
+            bool on = current == Broadcaster.StopFor(type);
+            if (layers == null || _broadcaster == null || !_broadcaster.Ticker.IsConnected) _lastSent = null;
+            lblOnAir.Text = layers == null ? "Durum bilinmiyor" :
+                current == null ? "Geçişte…" : on ? "Seçili bant YAYINDA" : "Seçili bant yayında değil";
+            if (on && _lastSent?.MessageType == type)
             {
-                lblOnAir.Text = "Yayında değil";
-                lblOnAir.ForeColor = Color.DimGray;
+                lblOnAir.Text = "YAYINDA  •  " + _lastSent.Text1;
             }
-            else
-            {
-                lblOnAir.Text = "YAYINDA (" + DateTime.Now.ToString("HH:mm") + "): " + m.Text1;
-                lblOnAir.ForeColor = Color.FromArgb(192, 57, 43);
-            }
+            lblOnAir.ForeColor = on ? btnOff.BackColor : lblSelected.ForeColor;
         }
 
-        private void Do(Action action)
+        private async void DoAsync(Func<Task> action)
         {
+            if (_busy) return;
             if (_broadcaster == null) { Ui.Info("Yayın bağlantısı hazır değil."); return; }
+            _busy = true;
+            UpdateDraft();
+            UpdateSelection();
+            btnOff.Enabled = false;
             Cursor = Cursors.WaitCursor;
             try
             {
-                action();
+                await action();
             }
+            catch (OperationCanceledException) { /* F12 bekleyen geçişin yerini aldı. */ }
             catch (Exception ex)
             {
                 Ui.Error(ex);
             }
             finally
             {
-                Cursor = Cursors.Default;
+                _busy = false;
+                if (!IsDisposed)
+                {
+                    btnOff.Enabled = true;
+                    UpdateDraft();
+                    UpdateSelection();
+                    Cursor = Cursors.Default;
+                }
             }
         }
+    }
+
+    public enum QuickMode
+    {
+        SonDakika,
+        Birazdan
     }
 }

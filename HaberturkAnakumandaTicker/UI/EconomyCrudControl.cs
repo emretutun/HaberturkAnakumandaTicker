@@ -125,7 +125,8 @@ namespace HaberturkAnakumandaTicker.UI
             try
             {
                 if (item.Id == 0) _repo.Insert(item);
-                else _repo.Update(item);
+                else if (!_repo.Update(item))
+                    throw new InvalidOperationException("Ekonomi kaydı güncellenemedi. Listeyi yenileyip tekrar deneyin.");
                 _editingId = item.Id;
                 ReloadData();
             }
@@ -142,7 +143,8 @@ namespace HaberturkAnakumandaTicker.UI
             if (!Ui.Confirm("'" + item.DisplayName + "' silinsin mi?")) return;
             try
             {
-                _repo.Delete(item.Id);
+                if (!_repo.Delete(item.Id))
+                    throw new InvalidOperationException("Ekonomi kaydı bulunamadı. Listeyi yenileyin.");
                 _editingId = 0;
                 ReloadData();
             }

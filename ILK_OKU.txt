@@ -1,0 +1,52 @@
+﻿HABERTÜRK ANAKUMANDA TICKER 2026
+İlk kurulum ve kısa prova
+
+Yalnızca yayın sisteminden ayrılmış bir test bilgisayarında kullanın.
+Uygulama Viz Engine'e gerçek komutlar gönderir. Canlı yayında kullanmayın.
+Örnek haberler, ekonomi değerleri ve sponsor tabloları test amaçlıdır.
+
+İLK KURULUM
+
+1. ZIP'in tamamını bir klasöre çıkarın. derlenmis_uygulama içindeki EXE,
+   DLL ve .exe.config dosyalarını bir arada tutun. Windows ve .NET Framework
+   4.8 gerekir. Uygulama 32 bittir. Visual Studio kurmanız gerekmez.
+
+2. Aynı bilgisayarda MySQL 8'i başlatın. Yalnızca ilk kurulumda, boş test
+   ortamında ht_ticker_db.sql dosyasını MySQL Workbench'te açıp tamamını
+   çalıştırın. Bu işlem ht_ticker veritabanını ve örnek kayıtları oluşturur.
+   Mevcut bir veritabanında bu dosyayı yeniden çalıştırmayın.
+
+3. VIA arşivleri ayrı verilen sahne_arsivleri klasöründedir. Test ortamının
+   Graphic Hub'ına haberturkticker.via arşivini klasör yapısını koruyarak
+   aktarın. Ana sahne HT_TICKER_2026_V03'tür. Az Sonra için httickerazsonra.via,
+   Sponsor için htsponsorsahne.via gerekir. Bu arşivleri aktarmadan önce
+   harici medya yollarını kontrol edin.
+
+4. Yerel Viz Engine 3.14'ü On Air modunda açın. VizTickerService 3.1'i
+   yönetici olarak başlatın. Tek bir TickerService.exe çalışmalıdır.
+
+İLK PROVA
+
+1. derlenmis_uygulama içindeki HaberturkAnakumandaTicker.exe'yi açın.
+   Windows yönetici izni ister.
+2. MySQL bağlantısı kayıtlı ayarlarla otomatik kurulur. Alt çubuktan durumu kontrol edin.
+   Paket kişisel bağlantı bilgilerini içerir. Başkalarına göndermeyin.
+3. Viz bağlantısı otomatik denenir. Gerekirse üstteki Bağlan düğmesini kullanın.
+   Ana katman boşsa uygulama V03 sahnesini yükler. Başka bir sahne varsa
+   otomatik bağlantı dokunmaz. Bağlan düğmesi onay sorar ve V03'ü yükler.
+4. Ana Bant'ta “Örnek: 10 genel + 3 spor + 3 dünya” şablonunu seçin.
+   “Listele ve seç” düğmesine basın. Liste boşsa tarih aralığına kurulum
+   gününü ekleyin. Haberleri kontrol edip sırayla “Listeyi gönder” ve
+   “ANA BANDI VER” düğmelerine basın.
+   Test çıkışını kontrol edin. Bitirmek için “ANA BANDI AL” düğmesine basın.
+
+KISAYOLLAR
+
+F1              Kullanım kılavuzunu açar.
+Alt+1 – Alt+7   Ana Bant, Son Dakika, Birazdan, Tobleron, Az Sonra,
+                Sponsor ve Grafikler bölümlerine gider.
+Alt+8           Yönetim ekranını açar veya kapatır.
+Esc             Yönetimden kumandaya döner.
+F12             TÜMÜNÜ AL komutunu gönderir. Köşe logosu, yas modu ve
+                reklam geçişi ayrı yönetilir. Yazma izni kapalıysa F12
+                çalışmaz. İşlem sonrası test çıkışını kontrol edin.

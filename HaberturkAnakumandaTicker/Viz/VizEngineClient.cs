@@ -13,19 +13,71 @@ namespace HaberturkAnakumandaTicker.Viz
         public VizException(string message) : base(message) { }
     }
 
+    // Motorun komutu reddetmesi ile bağlantının kopması farklı durumlardır.
+    internal sealed class VizCommandException : VizException
+    {
+        public VizCommandException(string message) : base(message) { }
+    }
+
     /// <summary>
     /// Viz Engine komut istemcisi (TCP, "id komut\0" protokolü).
     ///
     /// GÜVENLİK KURALLARI:
-    ///  1) Adres kodda sabit: 127.0.0.1:6100. Dışarıdan değiştirilemez.
-    ///  2) Bağlantıdan önce ve sonra uç noktanın loopback olduğu doğrulanır.
+    ///  1) Varsayılan hedef 127.0.0.1:6100. Başka hedef yalnızca App.config'teki "VizHosts"
+    ///     izin listesinde yazılıysa ve bağlantı kapalıyken SetHost ile seçilebilir.
+    ///     Liste boşsa / yoksa tek izinli hedef 127.0.0.1'dir.
+    ///  2) Bağlantıdan sonra uç noktanın seçili hedef olduğu doğrulanır.
     ///  3) ReadOnly = true iken (varsayılan) sadece GET / VERSION komutları gider.
     ///  4) İçinde 127.0.0.1 dışında IPv4 adresi geçen komut hiçbir durumda gönderilmez.
     /// </summary>
     public sealed class VizEngineClient : IDisposable
     {
-        public const string Host = "127.0.0.1";
+        public const string Loopback = "127.0.0.1";
         public const int Port = 6100;
+
+        /// <summary>Seçili hedef engine. Varsayılan 127.0.0.1; yalnızca SetHost ile değişir.</summary>
+        public string Host { get; private set; }
+
+        public bool IsLocal
+        {
+            get { return Host == Loopback; }
+        }
+
+        /// <summary>
+        /// İzinli hedefler: her zaman 127.0.0.1 + App.config appSettings "VizHosts" (virgülle ayrılmış IPv4).
+        /// Geçersiz yazılmış adresler yok sayılır.
+        /// </summary>
+        public static System.Collections.Generic.List<string> AllowedHosts()
+        {
+            var list = new System.Collections.Generic.List<string> { Loopback };
+            string raw = System.Configuration.ConfigurationManager.AppSettings["VizHosts"] ?? "";
+            foreach (var part in raw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
+            {
+                IPAddress a;
+                if (!IPAddress.TryParse(part, out a) || a.AddressFamily != AddressFamily.InterNetwork ||
+                    a.ToString() != part) continue;
+                string s = a.ToString();
+                if (IPAddress.IsLoopback(a)) s = Loopback;
+                if (!list.Contains(s)) list.Add(s);
+            }
+            return list;
+        }
+
+        /// <summary>Hedef engine'i değiştirir. Bağlıyken ya da izin listesinde olmayan adresle çağrılamaz.</summary>
+        public void SetHost(string host)
+        {
+            host = (host ?? "").Trim();
+            lock (_lock)
+            {
+                if (host == Host) return;
+                if (IsConnected)
+                    throw new VizException("Hedef değiştirmeden önce bağlantıyı kesin.");
+                if (!AllowedHosts().Contains(host))
+                    throw new VizException("Güvenlik: " + host + " izinli hedefler arasında değil (App.config > VizHosts).");
+                Host = host;
+                ReadOnly = true;   // yeni hedefte yazma izni yeniden verilmeli
+            }
+        }
 
         private const int ConnectTimeoutMs = 2000;
         private const int ReadTimeoutMs = 5000;
@@ -34,12 +86,21 @@ namespace HaberturkAnakumandaTicker.Viz
 
         private readonly object _lock = new object();
         private TcpClient _client;
-        private NetworkStream _stream;
+        private Stream _stream;
+        private readonly bool _externalStream;
         private int _commandId;
 
         public VizEngineClient()
         {
             ReadOnly = true;
+            Host = Loopback;
+        }
+
+        // Protokolü gerçek bir Engine'e bağlanmadan sınamak için.
+        internal VizEngineClient(Stream stream) : this()
+        {
+            _externalStream = true;
+            _stream = stream ?? throw new ArgumentNullException(nameof(stream));
         }
 
         /// <summary>true iken sadece okuma komutlarına izin verilir.</summary>
@@ -47,7 +108,7 @@ namespace HaberturkAnakumandaTicker.Viz
 
         public bool IsConnected
         {
-            get { return _client != null && _client.Connected; }
+            get { return _stream != null && (_client == null || _client.Connected); }
         }
 
         /// <summary>Son gönderilen komut ve cevap (log/hata ayıklama için).</summary>
@@ -58,40 +119,41 @@ namespace HaberturkAnakumandaTicker.Viz
             lock (_lock)
             {
                 if (IsConnected) return;
+                if (_externalStream) throw new VizException("Test akışı kapandı.");
+                Disconnect();
 
+                if (!AllowedHosts().Contains(Host))
+                    throw new VizException("Güvenlik: " + Host + " izinli hedefler arasında değil.");
                 var address = IPAddress.Parse(Host);
-                if (!IPAddress.IsLoopback(address))
-                    throw new VizException("Güvenlik: Viz adresi loopback değil (" + Host + ").");
 
                 var client = new TcpClient(AddressFamily.InterNetwork);
-                var ar = client.BeginConnect(address, Port, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(ConnectTimeoutMs))
-                {
-                    client.Close();
-                    throw new VizException("Viz Engine'e bağlanılamadı (" + Host + ":" + Port + ", zaman aşımı).");
-                }
                 try
                 {
+                    var ar = client.BeginConnect(address, Port, null, null);
+                    using (var wait = ar.AsyncWaitHandle)
+                    {
+                        if (!wait.WaitOne(ConnectTimeoutMs))
+                            throw new VizException("Viz Engine'e bağlanılamadı (" + Host + ":" + Port + ", zaman aşımı).");
+                    }
                     client.EndConnect(ar);
+                    var remote = client.Client.RemoteEndPoint as IPEndPoint;
+                    if (remote == null || !remote.Address.Equals(address) || remote.Port != Port)
+                        throw new VizException("Güvenlik: bağlanılan uç nokta seçili hedef değil.");
+                    client.NoDelay = true;
+                    var stream = client.GetStream();
+                    stream.ReadTimeout = ReadTimeoutMs;
+                    stream.WriteTimeout = ReadTimeoutMs;
+                    _stream = stream;
+                    _client = client;
                 }
                 catch (SocketException ex)
                 {
-                    client.Close();
                     throw new VizException("Viz Engine'e bağlanılamadı (" + Host + ":" + Port + "): " + ex.Message);
                 }
-
-                var remote = client.Client.RemoteEndPoint as IPEndPoint;
-                if (remote == null || !IPAddress.IsLoopback(remote.Address) || remote.Port != Port)
+                finally
                 {
-                    client.Close();
-                    throw new VizException("Güvenlik: bağlanılan uç nokta beklenen yerel adres değil.");
+                    if (_client != client) client.Close();
                 }
-
-                _client = client;
-                _client.NoDelay = true;
-                _stream = _client.GetStream();
-                _stream.ReadTimeout = ReadTimeoutMs;
-                _stream.WriteTimeout = ReadTimeoutMs;
             }
         }
 
@@ -119,14 +181,17 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             if (string.IsNullOrWhiteSpace(command))
                 throw new ArgumentException("Komut boş.");
+            if (command.IndexOfAny(new[] { '\0', '\r', '\n' }) >= 0)
+                throw new VizException("Viz komutunda satır sonu veya NUL karakteri bulunamaz.");
             command = command.Trim();
-            EnsureAllowed(command);
 
             lock (_lock)
             {
+                EnsureAllowed(command);
                 if (!IsConnected)
                     throw new VizException("Viz Engine'e bağlı değil.");
 
+                if (_commandId == int.MaxValue) _commandId = 0;
                 int id = ++_commandId;
                 byte[] data = Encoding.UTF8.GetBytes(id + " " + command + "\0");
                 string answer;
@@ -134,6 +199,10 @@ namespace HaberturkAnakumandaTicker.Viz
                 {
                     _stream.Write(data, 0, data.Length);
                     answer = ReadAnswer();
+                    string prefix = id + " ";
+                    if (answer.StartsWith(prefix, StringComparison.Ordinal)) answer = answer.Substring(prefix.Length);
+                    else if (answer.TrimEnd('\r', '\n') == id.ToString()) answer = "";
+                    else throw new IOException("Viz yanıtının numarası gönderilen komutla eşleşmedi.");
                 }
                 catch (IOException ex)
                 {
@@ -141,16 +210,11 @@ namespace HaberturkAnakumandaTicker.Viz
                     throw new VizException("Viz bağlantısı koptu: " + ex.Message);
                 }
 
-                // Cevap "id cevap" biçiminde gelir
-                string prefix = id + " ";
-                if (answer.StartsWith(prefix)) answer = answer.Substring(prefix.Length);
-                else if (answer == id.ToString()) answer = "";
-
                 var handler = CommandSent;
                 if (handler != null) handler(command, answer);
 
-                if (answer.StartsWith("ERROR"))
-                    throw new VizException(answer);
+                if (answer.TrimStart().StartsWith("ERROR", StringComparison.OrdinalIgnoreCase))
+                    throw new VizCommandException(answer);
                 return answer;
             }
         }
@@ -164,6 +228,7 @@ namespace HaberturkAnakumandaTicker.Viz
                     int b = _stream.ReadByte();
                     if (b < 0) throw new IOException("Bağlantı kapandı.");
                     if (b == 0) break;
+                    if (ms.Length >= 1024 * 1024) throw new IOException("Viz yanıtı 1 MB sınırını aştı.");
                     ms.WriteByte((byte)b);
                 }
                 return Encoding.UTF8.GetString(ms.ToArray());
@@ -175,7 +240,7 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             foreach (Match m in Ipv4Regex.Matches(command))
             {
-                if (m.Value != Host)
+                if (m.Value != Loopback)
                     throw new VizException("Güvenlik: komut içinde yerel olmayan IP adresi var (" + m.Value + "). Gönderilmedi.");
             }
 
@@ -185,7 +250,7 @@ namespace HaberturkAnakumandaTicker.Viz
 
         public static bool IsReadCommand(string command)
         {
-            return command == "VERSION" || command.EndsWith(" GET", StringComparison.Ordinal);
+            return command == "VERSION" || (command != null && Regex.IsMatch(command, @"\A[^\s;\x00]+ GET\z"));
         }
 
         // ------------------------------------------------------------------ okuma yardımcıları
@@ -195,7 +260,7 @@ namespace HaberturkAnakumandaTicker.Viz
             return Send("VERSION");
         }
 
-        /// <summary>Ana katmandaki sahne adı (örnek: HT_TICKER_2026_V02).</summary>
+        /// <summary>Ana katmandaki sahne adı (örnek: HT_TICKER_2026_V03).</summary>
         public string GetMainSceneName()
         {
             return Send("MAIN_SCENE*NAME GET");
@@ -222,7 +287,8 @@ namespace HaberturkAnakumandaTicker.Viz
         /// </summary>
         public void SetSharedMemory(string key, string value)
         {
-            if (string.IsNullOrEmpty(key) || key.IndexOf('"') >= 0 || (value ?? "").IndexOfAny(new[] { '"', ';', '\0' }) >= 0)
+            if (!IsLocal) throw new VizException("Shared memory yalnızca yerel Viz Engine'e yazılabilir.");
+            if (string.IsNullOrEmpty(key) || key.IndexOfAny(new[] { '"', ';', '\0' }) >= 0 || (value ?? "").IndexOfAny(new[] { '"', ';', '\0' }) >= 0)
                 throw new ArgumentException("Geçersiz shared memory anahtarı/değeri.");
             Send("VIZ_COMMUNICATION*MAP SET_STRING_ELEMENT \"" + key + "\" " + (value ?? ""));
         }

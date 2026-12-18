@@ -85,6 +85,23 @@ namespace HaberturkAnakumandaTicker.Data
             cmd.Parameters.AddWithValue("@active", c.IsActive);
         }
 
+        // V02 kurulumlarındaki bilinen beş ayracı V03'teki adıyla göster ve gönder.
+        // Boş (kulakçıksız) ve özel adlara otomatik ön ek koyma.
+        internal static string SceneSeparator(string name)
+        {
+            switch (name)
+            {
+                case "DUNYA_IN":
+                case "EKONOMI_IN":
+                case "GUNDEM_IN":
+                case "HAVAYOL_IN":
+                case "SPOR_IN":
+                    return "LCL_" + name;
+                default:
+                    return name;
+            }
+        }
+
         private static Category Map(MySqlDataReader r)
         {
             return new Category
@@ -92,7 +109,7 @@ namespace HaberturkAnakumandaTicker.Data
                 Id = r.GetInt("id"),
                 Code = r.GetString("code"),
                 Title = r.GetString("title"),
-                SeparatorTemplate = r.GetString("separator_template"),
+                SeparatorTemplate = SceneSeparator(r.GetString("separator_template")),
                 SortOrder = r.GetInt("sort_order"),
                 IsActive = r.GetBool("is_active")
             };

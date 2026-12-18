@@ -51,6 +51,37 @@ namespace HaberturkAnakumandaTicker.Models
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
 
+        /// <summary>V03 ControlText alanları tek satırdır. Sahnede sınırsız olan alanlarda DB sınırı 500.</summary>
+        public void ValidateText()
+        {
+            if (string.IsNullOrWhiteSpace(Text1))
+                throw new ArgumentException("Metin boş olamaz.");
+            if (MessageType == MessageType.SD_KJ)
+            {
+                CheckLine("SD KJ üst satır", Text1, 40);
+                CheckLine("SD KJ alt satır", Text2, 62);
+            }
+            else
+                CheckLine("Metin", Text1, MessageType == MessageType.SD_CIFT ? 120 : 500);
+        }
+
+        private static void CheckLine(string field, string value, int limit)
+        {
+            if (string.IsNullOrEmpty(value)) return;
+            if (value.Length > limit)
+                throw new ArgumentException(field + " en fazla " + limit + " karakter olabilir. " + value.Length + " karakter girildi.");
+            if (value.Contains("\n") || value.Contains("\r"))
+                throw new ArgumentException(field + " tek satır olmalı.");
+        }
+
+        /// <summary>Operatörün seçtiği içerik hâlâ aynı mı? Boş alt satır DB'de NULL tutulur.</summary>
+        internal bool MatchesContent(TickerMessage current)
+        {
+            return current != null && Id == current.Id && MessageType == current.MessageType &&
+                CategoryId == current.CategoryId && Text1 == current.Text1 &&
+                (Text2 ?? "") == (current.Text2 ?? "") && BumperType == current.BumperType;
+        }
+
         /// <summary>Aktif mi ve verilen anda gecerlilik araliginda mi?</summary>
         public bool IsPlayableAt(DateTime now)
         {

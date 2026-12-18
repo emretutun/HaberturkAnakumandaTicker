@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Text.RegularExpressions;
 
 namespace HaberturkAnakumandaTicker.Models
 {
@@ -30,6 +31,32 @@ namespace HaberturkAnakumandaTicker.Models
         public int SortOrder { get; set; }
         public bool IsActive { get; set; }
         public DateTime UpdatedAt { get; set; }
+
+        // updated_at saniye hassasiyetinde. Aynı saniyedeki fiyat değişikliklerini de koru.
+        internal decimal? OriginalValue { get; private set; }
+        internal int OriginalChange { get; private set; }
+        internal bool OriginalActive { get; private set; }
+
+        internal void RememberValues()
+        {
+            OriginalValue = Value;
+            OriginalChange = Change;
+            OriginalActive = IsActive;
+        }
+
+        public void Validate()
+        {
+            if (string.IsNullOrWhiteSpace(DisplayName) || DisplayName.Length > 50)
+                throw new ArgumentException("Görünen ad boş olamaz ve en fazla 50 karakter olabilir.");
+            if (ShmBaseKey == null || ShmBaseKey.Length > 100 ||
+                !Regex.IsMatch(ShmBaseKey, @"\A/economy/[A-Za-z0-9_.-]+\z"))
+                throw new ArgumentException(DisplayName + ": SHM anahtarı /economy/LOGO_KODU biçiminde olmalı (örnek /economy/1604).");
+            if (DecimalPlaces > 6)
+                throw new ArgumentException(DisplayName + ": ondalık basamak sayısı 0 ile 6 arasında olmalı.");
+            const decimal max = 999999999999.999999m;
+            if (Value.HasValue && (Value < -max || Value > max || decimal.Round(Value.Value, 6) != Value.Value))
+                throw new ArgumentException(DisplayName + ": değer en fazla 12 tam ve 6 ondalık basamak içerebilir.");
+        }
 
         public EconomyItem Clone()
         {

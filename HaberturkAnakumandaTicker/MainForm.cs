@@ -1,4 +1,5 @@
 ﻿using System;
+using System.ComponentModel;
 using System.Drawing;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
@@ -8,8 +9,7 @@ using HaberturkAnakumandaTicker.Viz;
 namespace HaberturkAnakumandaTicker
 {
     /// <summary>
-    /// Operatör ekranı: Ana Bant / Son Dakika / Birazdan + Yönetim.
-    /// Üstteki "Yayına Bağlan" Viz Engine (sadece 127.0.0.1:6100) ve VizTicker'a bağlanır.
+    /// Tek ekrandaki yayın kontrolleri aynı bağlantı ve katman durumlarını kullanır.
     /// </summary>
     public partial class MainForm : Form
     {
@@ -22,53 +22,82 @@ namespace HaberturkAnakumandaTicker
         private VizTickerManager _ticker;
         private Broadcaster _broadcaster;
         private TobleronController _tobleron;
+        private bool _takingAllOut;
+        private bool _dbAvailable;
 
         public MainForm()
         {
             InitializeComponent();
-            if (!DesignMode)
+        }
+
+        private void MainForm_Load(object sender, EventArgs e)
+        {
+            if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime || _broadcaster != null) return;
+
+            // Açılışta yalnızca yerel test hedefi seçili. Elle kapatılan izni komutlar geri açamaz.
+            _viz.ReadOnly = false;
+            _ticker = new VizTickerManager(() => _viz.IsLocal && !_viz.ReadOnly);
+            _broadcaster = new Broadcaster(_viz, _ticker);
+            _broadcaster.SonDakikaBusyChanged += busy =>
             {
-                _ticker = new VizTickerManager();   // UI thread'inde oluşturulmalı (olaylar buraya aktarılır)
-                _broadcaster = new Broadcaster(_viz, _ticker);
-                _viz.CommandSent += OnVizCommand;
+                quickSonDakika.Enabled = msgSdKj.Enabled = msgSdCift.Enabled = controlPanel.Enabled = !busy;
+                cmbHost.Enabled = btnConnect.Enabled = !busy;
+            };
+            _viz.CommandSent += OnVizCommand;
 
-                playlistControl.Initialize(_broadcaster);
-                quickSonDakika.Initialize(_broadcaster);
-                quickBirazdan.Initialize(_broadcaster);
-                _tobleron = new TobleronController(_broadcaster);
-                tobleronControl.Initialize(_tobleron);
+            foreach (var h in VizEngineClient.AllowedHosts()) cmbHost.Items.Add(h);
+            cmbHost.SelectedItem = _viz.Host;
 
-                // Yönetim sekmeleri
-                controlPanel.Initialize(_viz, _ticker);
-                msgSdTek.InitializeTicker(_ticker);
-                msgSdCift.InitializeTicker(_ticker);
-                msgSdKj.InitializeTicker(_ticker);
-                msgBirazdan.InitializeTicker(_ticker);
-            }
+            playlistControl.Initialize(_broadcaster);
+            quickSonDakika.Initialize(_broadcaster);
+            quickBirazdan.Initialize(_broadcaster);
+            _tobleron = new TobleronController(_broadcaster);
+            tobleronControl.Initialize(_tobleron);
+
+            _graphics.Initialize(_broadcaster);
+            _azSonra.Initialize(_broadcaster);
+            _sponsor.Initialize(_broadcaster);
+
+            // Yönetim sekmeleri
+            controlPanel.Initialize(_broadcaster);
+            msgSdTek.InitializeTicker(_broadcaster);
+            msgSdCift.InitializeTicker(_broadcaster);
+            msgSdKj.InitializeTicker(_broadcaster);
+            msgBirazdan.InitializeTicker(_broadcaster);
+            tmrClock_Tick(this, EventArgs.Empty);
+            tmrClock.Start();
+            TestDb(false);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing && _broadcaster?.ActiveSponsor != null &&
+                !Ui.Confirm("Sponsor açık. Uygulama kapanırsa canlı pencereye otomatik dönülemeyecek. Yine de kapatılsın mı?"))
+                e.Cancel = true;
+            base.OnFormClosing(e);
         }
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             tmrStatus.Stop();
+            tmrClock.Stop();
             if (_tobleron != null) _tobleron.Dispose();
             if (_ticker != null) _ticker.Dispose();
             _viz.Dispose();
             base.OnFormClosed(e);
         }
 
-        private void MainForm_Load(object sender, EventArgs e)
+        private void tmrClock_Tick(object sender, EventArgs e)
         {
-            if (TestDb(false))
-                ReloadCurrentTab();
+            lblClock.Text = DateTime.Now.ToString("HH:mm:ss");
         }
 
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
-            if (DesignMode) return;
-            // Açılışta otomatik bağlan; operatör ayrıca "Yayına Bağlan"a basmak zorunda kalmasın.
-            // Hata olursa sessiz kalır, durum panelinde "Bağlı değil" görünür (butonla yeniden denenebilir).
+            if (_broadcaster == null || DesignMode) return;
             Connect(false);
+            tmrStatus.Start();
         }
 
         // ------------------------------------------------------------------ bağlantı
@@ -78,17 +107,69 @@ namespace HaberturkAnakumandaTicker
             Connect(true);
         }
 
+        /// <summary>
+        /// Hedef engine seçimi. Liste App.config > VizHosts'tan gelir (127.0.0.1 her zaman var).
+        /// Yerel olmayan hedef ayrıca onay ister; vazgeçilirse ya da hata olursa seçim geri alınır.
+        /// </summary>
+        private void cmbHost_SelectionChangeCommitted(object sender, EventArgs e)
+        {
+            string host = Convert.ToString(cmbHost.SelectedItem);
+            if (host == _viz.Host) return;
+            try
+            {
+                if (host != VizEngineClient.Loopback && !Ui.Confirm(
+                        "DİKKAT: komutlar bu bilgisayar yerine " + host + " adresindeki Viz Engine'e gidecek.\n\n" +
+                        "Yazma izni açıksa uzak hedefe Viz komutları gönderilebilir. Ticker ve ekonomi verileri yalnızca yerelde çalışır.\n\n" +
+                        "Devam edilsin mi?"))
+                {
+                    cmbHost.SelectedItem = _viz.Host;
+                    return;
+                }
+                bool readOnly = _viz.ReadOnly;
+                _broadcaster.ChangeHost(host);
+                _viz.ReadOnly = readOnly;
+                playlistControl.InvalidateSentList();
+                tobleronControl.ResetSession();
+                _graphics.RefreshStates(false);
+                _azSonra.RefreshState();
+                _sponsor.RefreshState();
+                lblVizStatus.Text = "Hedef: " + _viz.Host + ":" + VizEngineClient.Port + " (bağlı değil)";
+            }
+            catch (Exception ex)
+            {
+                Ui.Error(ex);
+            }
+            cmbHost.SelectedItem = _viz.Host;
+            RefreshStatus();
+        }
+
         private void Connect(bool showErrors)
         {
             Cursor = Cursors.WaitCursor;
             try
             {
-                _broadcaster.Connect();
-                string scene = _viz.GetMainSceneName();
-                if (scene != SceneConfig.SceneName)
-                    Ui.Info("Viz'de beklenen sahne yüklü değil.\n\nBeklenen: " + SceneConfig.SceneName + "\nYüklü: " + scene);
-                lblVizStatus.Text = "Viz: " + VizEngineClient.Host + ":" + VizEngineClient.Port + " | Sahne: " + scene;
-                tmrStatus.Start();
+                // Açılıştaki otomatik bağlantı başka sahnenin üzerine yazmaz. Bağlan düğmesi onayla yükler.
+                bool replace = false;
+                if (showErrors)
+                {
+                    string other = _broadcaster.OtherMainScene();
+                    if (other != null)
+                    {
+                        if (!Ui.Confirm("Ana katmanda başka bir sahne yüklü: " + other + "\n\n" +
+                                "Yerine ticker sahnesi (" + SceneConfig.SceneName + ") yüklensin mi?\n" +
+                                "Ekrandaki mevcut sahne kalkar."))
+                        {
+                            RefreshStatus();
+                            return;
+                        }
+                        replace = true;
+                    }
+                }
+                _broadcaster.Connect(replace);
+                _graphics.RefreshStates(true);
+                _azSonra.RefreshState();
+                _sponsor.RefreshState();
+                lblVizStatus.Text = "Viz: " + _viz.Host + ":" + VizEngineClient.Port + " | Sahne: " + SceneConfig.SceneName;
                 RefreshStatus();
             }
             catch (Exception ex)
@@ -118,6 +199,62 @@ namespace HaberturkAnakumandaTicker
         private void btnLogoOut_Click(object sender, EventArgs e) { LogoCommand(_broadcaster.LogoOut); }
         private void btnLogoReklam_Click(object sender, EventArgs e) { LogoCommand(_broadcaster.LogoReklam); }
 
+        // ------------------------------------------------------------------ tümünü al
+
+        private void btnAllOut_Click(object sender, EventArgs e) { TakeAllOut(); }
+
+        /// <summary>F12: ekrandaki her şeyi al (yas modu ve reklam geçişi hariç).</summary>
+        protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
+        {
+            if (_broadcaster != null && keyData == Keys.F1)
+            {
+                ShowGuide();
+                return true;
+            }
+            if (_broadcaster != null && (keyData & Keys.Modifiers) == Keys.Alt)
+            {
+                int index = (int)(keyData & Keys.KeyCode) - (int)Keys.D1;
+                if (index == 7)
+                {
+                    ToggleManagement();
+                    return true;
+                }
+                Control[] sections = { playlistControl, quickSonDakika, quickBirazdan, tobleronControl, _azSonra, _sponsor, _graphics };
+                if (index >= 0 && index < sections.Length)
+                {
+                    if (tabYonetim.Visible) ToggleManagement();
+                    pnlDesk.ScrollControlIntoView(sections[index]);
+                    sections[index].Select();
+                    return true;
+                }
+            }
+            if (keyData == Keys.Escape && tabYonetim.Visible)
+            {
+                ToggleManagement();
+                return true;
+            }
+            if (keyData == Keys.F12 && _broadcaster != null)
+            {
+                TakeAllOut();
+                return true;
+            }
+            return base.ProcessCmdKey(ref msg, keyData);
+        }
+
+        private async void TakeAllOut()
+        {
+            if (_takingAllOut) return;
+            _takingAllOut = true;
+            Cursor = Cursors.WaitCursor;
+            try { await _broadcaster.TakeAllOutAsync(_tobleron.TakeOut); }
+            catch (Exception ex) { Ui.Error(ex); }
+            finally { Cursor = Cursors.Default; _takingAllOut = false; }
+            RefreshStatus();
+            _graphics.RefreshStates(false);
+            _azSonra.RefreshState();
+            _sponsor.RefreshState();
+        }
+
         private void LogoCommand(Action action)
         {
             try { action(); }
@@ -133,19 +270,26 @@ namespace HaberturkAnakumandaTicker
         /// <summary>Bağlantı ve katman durumlarını üst panele yazar (salt okuma).</summary>
         private void RefreshStatus()
         {
-            bool ready = _broadcaster != null && _broadcaster.IsReady;
-            lblConnState.Text = ready ? "● Bağlı" : "● Bağlı değil";
-            lblConnState.ForeColor = ready ? Ok : Off;
-            btnConnect.Text = ready ? "Bağlı ✓" : "Yayına Bağlan";
-
             string[] st = null;
-            try { st = ready ? _broadcaster.ReadLayerStates() : null; }
-            catch { st = null; }
+            try { st = _broadcaster?.ReadLayerStates(); }
+            catch (VizException ex) { lblVizStatus.Text = "Viz durumu okunamadı: " + ex.Message; }
+
+            bool ready = st != null && _broadcaster.IsReady && !_viz.ReadOnly;
+            lblConnState.Text = !_viz.IsConnected ? "●  Viz bağlantısı yok" : st == null ? "●  Sahne yüklü değil" :
+                _viz.ReadOnly ? "●  Salt okunur" : !_viz.IsLocal ? "●  Uzak Viz bağlı" :
+                ready ? "●  Viz ve ticker bağlı" : "●  Ticker bağlı değil";
+            lblConnState.ForeColor = ready ? Ok : _viz.IsConnected ? Warn : Off;
+            btnConnect.Text = ready ? "Yeniden bağlan" : "Bağlan";
+            controlPanel.UpdateState();
+            quickSonDakika.RefreshOnAir(st);
+            quickBirazdan.RefreshOnAir(st);
+            if (st == null || !ready) tobleronControl.ResetSession();
+            if (!_broadcaster.MainHasData) playlistControl.InvalidateSentList();
 
             if (st == null)
             {
-                SetState(lblMainState, "Ana bant: -", Off);
-                SetState(lblSdState, "Son dakika KJ: -", Off);
+                SetState(lblMainState, "Ana bant   /   Durum bilinmiyor", Off);
+                SetState(lblSdState, "Son dakika   /   Durum bilinmiyor", Off);
                 return;
             }
 
@@ -159,8 +303,8 @@ namespace HaberturkAnakumandaTicker
             string sd = st[1];
             if (sd == SceneConfig.StopSdKj) SetState(lblSdState, "Son dakika KJ: EKRANDA", OnAir);
             else if (sd == SceneConfig.StopSdCift) SetState(lblSdState, "SD Çift: EKRANDA", OnAir);
-            else if (sd == SceneConfig.StopOut) SetState(lblSdState, "Son dakika KJ: kapalı", Off);
-            else SetState(lblSdState, "Son dakika KJ: geçişte…", Off);
+            else if (sd == SceneConfig.StopOut) SetState(lblSdState, "Son dakika KJ ve çift kapalı", Off);
+            else SetState(lblSdState, "Son dakika geçişte…", Warn);
         }
 
         private static void SetState(Label l, string text, Color c)
@@ -169,16 +313,25 @@ namespace HaberturkAnakumandaTicker
             l.ForeColor = c;
         }
 
-        // ------------------------------------------------------------------ sekmeler
+        // ------------------------------------------------------------------ kumanda ve yönetim
 
-        private void tabMain_SelectedIndexChanged(object sender, EventArgs e)
+        private void btnManage_Click(object sender, EventArgs e)
         {
-            ReloadCurrentTab();
+            ToggleManagement();
+        }
+
+        private void ToggleManagement()
+        {
+            bool opening = !tabYonetim.Visible;
+            pnlDesk.Visible = !opening;
+            tabYonetim.Visible = opening;
+            btnManage.Text = opening ? "Kumanda   Esc" : "Yönetim   Alt+8";
+            ReloadWorkspace();
         }
 
         private void tabYonetim_SelectedIndexChanged(object sender, EventArgs e)
         {
-            ReloadPage(tabYonetim.SelectedTab);
+            if (tabYonetim.Visible) ReloadManagement();
         }
 
         private void btnDbTest_Click(object sender, EventArgs e)
@@ -186,40 +339,72 @@ namespace HaberturkAnakumandaTicker
             TestDb(true);
         }
 
-        /// <summary>Seçili sekmedeki kontrolün verisini DB'den yeniden yükler (iç içe sekmeler dahil).</summary>
-        private void ReloadCurrentTab()
+        /// <summary>Yönetimden dönüşte kumandadaki dört veri listesini birlikte yeniler.</summary>
+        private void ReloadWorkspace()
         {
-            ReloadPage(tabMain.SelectedTab);
+            if (tabYonetim.Visible)
+            {
+                ReloadManagement();
+                return;
+            }
+            if (!_dbAvailable) return;
+            playlistControl.ReloadData();
+            quickSonDakika.ReloadData();
+            quickBirazdan.ReloadData();
+            tobleronControl.ReloadData();
         }
 
-        private static void ReloadPage(TabPage page)
+        private void ReloadManagement()
         {
-            if (page == null) return;
+            var page = tabYonetim.SelectedTab;
+            if (page == null || !_dbAvailable || _broadcaster == null || DesignMode) return;
             foreach (Control c in page.Controls)
             {
                 var r = c as IReloadable;
                 if (r != null) r.ReloadData();
-                var inner = c as TabControl;
-                if (inner != null) ReloadPage(inner.SelectedTab);
             }
         }
 
-        private bool TestDb(bool showMessage)
+        private void btnGuide_Click(object sender, EventArgs e) { ShowGuide(); }
+
+        private void lblVizStatus_TextChanged(object sender, EventArgs e)
+        {
+            lblVizStatus.ToolTipText = lblVizStatus.Text;
+        }
+
+        private void ShowGuide()
+        {
+            using (var guide = new GuideForm()) guide.ShowDialog(this);
+        }
+
+        private void SetDatabaseState(bool available, string version)
+        {
+            _dbAvailable = available;
+            playlistControl.SetDatabaseAvailable(available);
+            quickSonDakika.SetDatabaseAvailable(available);
+            quickBirazdan.SetDatabaseAvailable(available);
+            tobleronControl.SetDatabaseAvailable(available);
+            controlPanel.SetDatabaseAvailable(available);
+            foreach (TabPage page in tabYonetim.TabPages)
+                if (page != tpGelismis) page.Enabled = available;
+            lblDbStatus.Text = available ? "●  MySQL bağlı" : "●  MySQL bağlı değil";
+            lblDbStatus.ToolTipText = available ? "MySQL " + version : "MySQL bağlantısını yeniden sınayın.";
+            lblDbStatus.ForeColor = available ? Color.DarkGreen : Color.Firebrick;
+            if (available) ReloadWorkspace();
+        }
+
+        private void TestDb(bool showMessage)
         {
             try
             {
                 string version = Db.TestConnection();
-                lblDbStatus.Text = "DB: bağlı (MySQL " + version + ")";
-                lblDbStatus.ForeColor = Color.DarkGreen;
+                SetDatabaseState(true, version);
                 if (showMessage) Ui.Info("MySQL bağlantısı başarılı.\nSürüm: " + version);
-                return true;
             }
             catch (Exception ex)
             {
-                lblDbStatus.Text = "DB: HATA";
-                lblDbStatus.ForeColor = Color.Red;
-                Ui.Error(ex);
-                return false;
+                SetDatabaseState(false, null);
+                if (showMessage) Ui.Error(ex);
             }
         }
     }

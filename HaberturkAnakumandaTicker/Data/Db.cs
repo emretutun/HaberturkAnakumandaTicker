@@ -11,7 +11,6 @@ namespace HaberturkAnakumandaTicker.Data
     public static class Db
     {
         private const string ConnectionName = "HtTicker";
-
         public static string ConnectionString
         {
             get
@@ -27,8 +26,16 @@ namespace HaberturkAnakumandaTicker.Data
         public static MySqlConnection Open()
         {
             var conn = new MySqlConnection(ConnectionString);
-            conn.Open();
-            return conn;
+            try
+            {
+                conn.Open();
+                return conn;
+            }
+            catch
+            {
+                conn.Dispose();
+                throw;
+            }
         }
 
         /// <summary>Baglanti testi. Basariliysa MySQL surumunu dondurur.</summary>

@@ -1,6 +1,8 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Security;
 using System.Text;
+using System.Xml;
 
 namespace HaberturkAnakumandaTicker.Viz
 {
@@ -74,6 +76,32 @@ namespace HaberturkAnakumandaTicker.Viz
         /// </summary>
         public static bool LegacyTurkishEncoding { get; set; }
 
+        /// <summary>Hatalı son grup bile yayındaki liste silinmeden önce fark edilmeli.</summary>
+        internal static List<string> PrepareGroups(IList<TickerGroup> groups)
+        {
+            if (groups == null || groups.Count == 0)
+                throw new VizException("Gönderilecek grup yok. Mevcut ticker içeriği korunuyor.");
+
+            var names = new HashSet<string>(StringComparer.Ordinal);
+            var xml = new List<string>(groups.Count);
+            foreach (var group in groups)
+            {
+                if (group == null || string.IsNullOrWhiteSpace(group.Name) || !names.Add(group.Name))
+                    throw new VizException("Ticker grup adı boş veya yineleniyor.");
+                if (group.Elements.Count == 0 || group.Elements.Exists(e => e == null || string.IsNullOrWhiteSpace(e.Design)))
+                    throw new VizException(group.Name + ": ticker grubu veya şablonu boş.");
+                try
+                {
+                    xml.Add(ForService(group.ToXml()));
+                }
+                catch (XmlException ex)
+                {
+                    throw new VizException(group.Name + ": metinde XML'e uygun olmayan karakter var. " + ex.Message);
+                }
+            }
+            return xml;
+        }
+
         /// <summary>
         /// TickerService'e gidecek XML'i hazırlar: ASCII dışı bütün karakterler XML sayısal
         /// karakter referansına çevrilir (ü → &amp;#252;). XML tamamen ASCII olduğu için COM/kod sayfası
@@ -88,6 +116,7 @@ namespace HaberturkAnakumandaTicker.Viz
         public static string ForService(string xml)
         {
             if (string.IsNullOrEmpty(xml)) return "";
+            XmlConvert.VerifyXmlChars(xml);
             var sb = new StringBuilder(xml.Length + 32);
             for (int i = 0; i < xml.Length; i++)
             {

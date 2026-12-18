@@ -1,8 +1,11 @@
 ﻿-- =====================================================================
--- HT_TICKER_2026_V02 Anakumanda - test / ogrenme veritabani
+-- HT_TICKER_2026_V03 Anakumanda - test / ogrenme veritabani
 -- MySQL 8.x  |  localhost:3306
--- Sahne: HABERTURK_2026/ANAKUMANDA/TICKER/HT_TICKER_2026_V02
+-- Sahne: HABERTURK_2026/ANAKUMANDA/TICKER/HT_TICKER_2026_V03
+-- Yeni kurulum içindir. Var olan bir veritabanına tekrar uygulamayın.
 -- =====================================================================
+
+SET NAMES utf8mb4 COLLATE utf8mb4_turkish_ci;
 
 CREATE DATABASE IF NOT EXISTS ht_ticker
   CHARACTER SET utf8mb4
@@ -11,14 +14,14 @@ CREATE DATABASE IF NOT EXISTS ht_ticker
 USE ht_ticker;
 
 -- ---------------------------------------------------------------------
--- 1) Kategoriler -> ana ticker ayraclari (ticker_templates/*_IN)
---    separator_template: sahnedeki ayrac template adi (DUNYA_IN vb.)
+-- 1) Kategoriler -> ana ticker ayraclari (ticker_templates/LCL_*_IN)
+--    separator_template boş ise kategori kulakçıksızdır.
 -- ---------------------------------------------------------------------
 CREATE TABLE categories (
   id                  INT AUTO_INCREMENT PRIMARY KEY,
-  code                VARCHAR(20)  NOT NULL UNIQUE,   -- DUNYA, EKONOMI, GUNDEM, HAVAYOL, SPOR
+  code                VARCHAR(20)  NOT NULL UNIQUE,   -- GENEL, DUNYA, EKONOMI, GUNDEM, HAVAYOL, SPOR
   title               VARCHAR(50)  NOT NULL,          -- ekranda gorunen baslik
-  separator_template  VARCHAR(50)  NOT NULL,          -- DUNYA_IN ...
+  separator_template  VARCHAR(50)  NOT NULL,          -- LCL_DUNYA_IN ...
   sort_order          INT          NOT NULL DEFAULT 0,
   is_active           TINYINT(1)   NOT NULL DEFAULT 1
 );
@@ -28,11 +31,11 @@ CREATE TABLE categories (
 --
 --   message_type   template              layer                    alanlar
 --   ------------   -------------------   -----------------------  ---------------------------
---   MAIN           MainTicker_Template   MainTickerLayer / MAIN   text1 (field 1), category_id
---   SD_TEK         SD_Tek                MainTickerLayer / SDTEK  text1 (field 1)
---   BIRAZDAN       Birazdan              MainTickerLayer / BIRAZDAN text1 (field 1)
---   SD_CIFT        SD_Cift               SonDakikaLayer / SDCIFT  text1 (field 1)
---   SD_KJ          SD_KJ                 SonDakikaLayer / SDKJ    text1 (1), text2 (2), bumper_type (3)
+--   MAIN           LCL_MainTicker_Template  MainTickerLayer / MAIN             text1, category_id
+--   SD_TEK         LCL_SD_Tek              MainTickerLayer / SDTEK            text1
+--   BIRAZDAN       LCL_Birazdan            MainTickerLayer / BIRAZDAN         text1
+--   SD_CIFT        LCL_SD_Cift             SonDakikaLayerContainer / SDCIFT   text1 (120 karakter)
+--   SD_KJ          LCL_SD_KJ               SonDakikaLayerContainer / SDKJ     text1 (40), text2 (62), bumper_type
 --
 --   bumper_type (sadece SD_KJ): 0 = bumpersiz, 1 = bumperli sessiz, 2 = bumperli sesli
 -- ---------------------------------------------------------------------
@@ -55,7 +58,7 @@ CREATE TABLE ticker_messages (
 );
 
 -- ---------------------------------------------------------------------
--- 3) Ekonomi verileri -> Tobleron_Template (TobleronLayerContainer)
+-- 3) Ekonomi verileri -> LCL_Tobleron_Template (TobleronLayerContainer)
 --    field 1 = display_name, field 2 = shm_base_key
 --    Sahne script'i shm_base_key'i "/" ile boluyor; 3. parca (index 2)
 --    EKONOMI_LOGOS klasorundeki logo adi. Ornek: "/economy/1604" (BIST)
@@ -88,18 +91,22 @@ CREATE TABLE app_settings (
 -- Ornek veriler
 -- =====================================================================
 INSERT INTO categories (code, title, separator_template, sort_order) VALUES
-  ('GUNDEM',  'GÜNDEM',  'GUNDEM_IN',  1),
-  ('DUNYA',   'DÜNYA',   'DUNYA_IN',   2),
-  ('EKONOMI', 'EKONOMİ', 'EKONOMI_IN', 3),
-  ('SPOR',    'SPOR',    'SPOR_IN',    4),
-  ('HAVAYOL', 'HAVAYOLU','HAVAYOL_IN', 5);
+  ('GENEL',   'GENEL',    '',               1),
+  ('SPOR',    'SPOR',     'LCL_SPOR_IN',    2),
+  ('DUNYA',   'DÜNYA',    'LCL_DUNYA_IN',   3),
+  ('GUNDEM',  'GÜNDEM',   'LCL_GUNDEM_IN',  4),
+  ('EKONOMI', 'EKONOMİ',  'LCL_EKONOMI_IN', 5),
+  ('HAVAYOL', 'HAVAYOLU', 'LCL_HAVAYOL_IN', 6);
 
-INSERT INTO ticker_messages (message_type, category_id, text1, sort_order) VALUES
-  ('MAIN', 1, 'Test gündem haberi 1', 1),
-  ('MAIN', 1, 'Test gündem haberi 2', 2),
-  ('MAIN', 2, 'Test dünya haberi 1', 1),
-  ('MAIN', 3, 'Test ekonomi haberi 1', 1),
-  ('MAIN', 4, 'Test spor haberi 1', 1);
+-- Örnek şablona 10 genel haber, her kulakçıklı kategoriye en az 3 haber gerekir.
+INSERT INTO ticker_messages (message_type, category_id, text1, sort_order)
+WITH RECURSIVE sira (n) AS (
+  SELECT 1 UNION ALL SELECT n + 1 FROM sira WHERE n < 10
+)
+SELECT 'MAIN', c.id, CONCAT('Test ', LOWER(c.title), ' haberi ', s.n), s.n
+FROM categories c
+JOIN sira s ON s.n <= IF(c.code = 'GENEL', 10, 3)
+ORDER BY c.sort_order, s.n;
 
 INSERT INTO ticker_messages (message_type, text1, sort_order) VALUES
   ('SD_TEK',   'TEST SON DAKİKA TEK SATIR', 1),
@@ -119,12 +126,12 @@ INSERT INTO app_settings (setting_key, setting_value, viz_container, description
   ('viz_host',            '127.0.0.1', NULL, 'SADECE 127.0.0.1 - degistirilmez'),
   ('viz_port',            '6100',      NULL, 'Viz Engine portu'),
   ('tobleron_status',     'ON',        'HIDDEN_CONTROLLERS$tobleronStatus', 'SD Cift animasyon secimi ON/OFF'),
-  ('sd_kj_type',          'NORMAL',    'SonDkKj$type',                      'NORMAL / YAS'),
-  ('sd_main_volume_on',   '1',         'SonDkKj$isMainSdBumperVolumeOn',    'Master ses 0/1'),
-  ('sd_volume_on',        '1',         'SonDkKj$isSdBumperVolumeOn',        'Mesaj bazli ses 0/1'),
-  ('sd_volume_level',     '55',        'SonDkKj$SdBumperVolumeControl',     'Bumper ses seviyesi'),
+  ('sd_kj_type',          'NORMAL',    'SonDkKj$down$type',                  'NORMAL / YAS'),
+  ('sd_main_volume_on',   '1',         'SonDkKj$down$isMainSdBumperVolumeOn','Master ses 0/1'),
+  ('sd_volume_on',        '1',         'SonDkKj$down$isSdBumperVolumeOn',    'Mesaj bazli ses 0/1'),
+  ('sd_volume_level',     '55',        'SonDkKj$down$SdBumperVolumeControl', 'Bumper ses seviyesi'),
   ('ramazan_status',      '0',         'HIDDEN_CONTROLLERS$ramazanStatus',  'Ramazan banner 0/1'),
-  ('ramazan_city_list',   '6,34,35',   'sabitList',                         'Iftar/imsak sehir plakalari');
+  ('ramazan_city_list',   '6,34,35',   'DataRoot$sabitList',                 'Iftar/imsak sehir plakalari');
 
 -- =====================================================================
 -- Yayın listesi şablonları (2026-10-05 eklendi)

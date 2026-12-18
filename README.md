@@ -3,21 +3,46 @@
 `HT_TICKER_2026_V03` Viz sahnesini **VizTickerService** ve Viz Engine komutlarıyla yöneten
 Windows Forms (.NET Framework 4.8) anakumanda uygulaması. Veriler yerel MySQL'den gelir.
 
-> **Test / öğrenme projesi.** Uygulama yalnızca bu bilgisayardaki Viz Engine'e
-> (`127.0.0.1:6100`) ve VizTickerService'e komut gönderir. Ayrıntılar: [Güvenlik](#güvenlik).
+> **Test / öğrenme projesi.** Varsayılan hedef `127.0.0.1:6100`. İzin listesinden uzak bir Viz Engine
+> seçilebilir. Ticker ve ekonomi verileri yalnızca yerel hedefe gönderilir. [Güvenlik](#güvenlik)
 
 ## Özellikler
 
-| Sekme | Ne yapar |
+Ana kumandada solda Ana Bant ve Tobleron, ortada Son Dakika, Birazdan ve Az Sonra, sağda Grafikler ve Sponsor bulunur. Full HD ekranda tüm bölümler aynı anda görünür. Küçük pencerelerde kumanda alanı kaydırılabilir.
+
+| Bölüm | Ne yapar |
 |---|---|
 | **Ana Bant** | Tarih aralığı + kategori başına adet ile yayın listesi oluşturur, elle düzeltilebilir, şablon olarak kaydedilir. Kulakçıklı kategorilerde en az 3 haber zorunlu. **ANA BANDI VER / AL**. |
-| **Son Dakika** | Tek satır (SD Tek) ya da iki satır (SD KJ). Yaz → *Ekle ve Hemen Yayına Al* → *Yayından Al*. Ana bant kapalıysa bandı ve zemini kendisi getirir. |
+| **Son Dakika** | Tek satır (SD Tek), iki satır (SD KJ) ya da büyük çift satır bant (SD Çift). *Listeye ekle* mesajı kaydeder. *Ekle ve yayına ver* kaydeder ve hemen yayınlar. *Yayından al* seçilen bandı kapatır. |
 | **Birazdan** | Birazdan bandı, Son Dakika ile aynı akış. |
 | **Tobleron** | Ekonomi verileri (BIST, dolar, euro, altın…). Değerler Viz shared memory'ye yazılır, kutular sırayla döner. DB 2 sn'de bir kontrol edilir; değişen değer ekranda canlı güncellenir, yön (▲/▼) otomatik belirlenir. |
-| **⚙ Yönetim** | Haber, kategori, son dakika / birazdan listeleri, ekonomi verileri, ayarlar ve gelişmiş/log ekranı. |
+| **Az Sonra** | Canlı görüntülü ya da logolu sahnede başlığı ve iki satırı önizleyin. VER grafiği ön katmana getirir. GÜNCELLE aynı sahnenin metnini değiştirir. Sahneyi değiştirmeden önce AL ile grafiği kaldırın. |
+| **Sponsor** | 11 sponsor sahnesi (reklam filmi ya da piyasa tablosu). VER ile arka katmanda, canlı pencerenin yerinde oynar; bitince canlı pencere geri yüklenir. Piyasa verisi henüz gönderilmiyor. |
+| **Grafikler** | Canlı, lokasyon, sol üst yazı, sosyal medya, dijital saat, akıllı işaretler, seçim sayacı, 29 Ekim logosu, yas modu ve reklam geçişi. Designer'daki düğmeler `SceneConfig.Graphics` içindeki sahne tanımlarına anahtarla bağlanır. |
+| **Yönetim** | Haber, kategori, son dakika / birazdan listeleri, ekonomi verileri, ayarlar ve gelişmiş işlem günlüğü. |
 
-Üst panel: bağlantı durumu, ana bant / son dakika durumu ve **LOGO VER / LOGO AL / REKLAM LOGO** butonları.
-Uygulama açılınca otomatik bağlanır; sahne ana katmanda yüklü değilse yükler.
+Üst panelde hedef, bağlantı ve katman durumları ile logo komutları bulunur. **TÜMÜNÜ AL (F12)**
+ana bant, son dakika, Tobleron, Az Sonra, sponsor ve Grafikler bölümündeki mod dışı grafikleri alır.
+Yas modu, reklam geçişi ve ayrı köşe logosu komutlarına dokunmaz.
+**F1** hızlı kullanım kılavuzunu açar. **Alt+1** ile **Alt+7** sırasıyla Ana Bant, Son Dakika, Birazdan, Tobleron, Az Sonra, Sponsor ve Grafikler bölümüne gider. **Alt+8** Yönetim ekranını açar veya kapatır. **Esc** ile kumandaya dönülür.
+
+Uygulama açılışta kayıtlı MySQL ayarlarıyla ve Viz hedefiyle otomatik bağlantı kurmayı dener. Ana katman boşsa V03 yüklenir. Farklı bir ana sahne yüklüyse otomatik bağlantı ona dokunmaz; **Bağlan** düğmesi onay sorar ve V03'ü onun yerine yükler.
+
+Grafik ve logo düğmeleri doğrudan Viz'e komut gönderebilir. Sadece ayrı bir test ortamında kullanın.
+
+### Yayına hazırlarken
+
+1. Ana Bant'ta tarih ve adetleri belirleyip **Listele ve seç** düğmesine basın. Kategori başına en yeni 500 kayıt listelenir.
+2. İşaretli haberleri kontrol edip **Listeyi gönder** ile gönderin. Tarih, adet veya şablon değişirse listeyi yeniden oluşturun. Kulakçıklı kategoriden en az üç haber gerekir. Otomatik dolumda yetersiz kategoriler atlanır ve günlüğe yazılır.
+3. **Ana Bandı Ver** ile ekrana alın. SD Tek ve Birazdan aynı katmanı paylaşır. KJ ve SD Çift ikinci katmanı paylaşır. AL yalnızca seçilen bandı kapatır. SD Tek ve Birazdan çıkışında ana haber bandına dönülür.
+
+SD KJ üst satırı 40, alt satırı 62, SD Çift metni 120 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
+Serviste dönen içeriğin süresi dolarsa listeyi yenileyip tekrar gönderin. Yönetim'deki tek mesaj gönderiminde pasif veya süresi geçmiş kayıt için ayrıca onay istenir.
+
+Tobleron boş fiyatlı ürünleri atlar. Döngüde fiyatı olan aktif ürün kalmazsa Tobleron kapanır.
+Bağlantı kaybından sonra **Bağlan** ile durumu kontrol edin. Servis yeniden başladıysa listeleri tekrar gönderin ve gerekiyorsa Tobleron döngüsünü **VER** ile başlatın.
+
+Sahnede olup henüz eklenmeyen grafikler ve yanıt bekleyen sorular: [BILGI_GEREKENLER.md](BILGI_GEREKENLER.md).
 
 ## Gereksinimler
 
@@ -29,9 +54,9 @@ Uygulama açılınca otomatik bağlanır; sahne ana katmanda yüklü değilse y�
 
 ## Kurulum
 
-1. **Veritabanı:** `ht_ticker_db.sql` dosyasını MySQL'de çalıştırın (`ht_ticker` veritabanını ve örnek verileri oluşturur).
-2. **Bağlantı:** `HaberturkAnakumandaTicker/App.config` içindeki `connectionString`'i kendi MySQL kullanıcı/şifrenize göre düzenleyin.
-3. **Derleme:** `HaberturkAnakumandaTicker.slnx`'i açıp **x86 / Debug** derleyin.
+1. **Veritabanı** için `ht_ticker_db.sql` yalnızca boş test ortamında çalıştırılır. Mevcut kurulumda yeniden çalıştırmayın. V02'de kullanılan beş kategori ayracı okunurken V03 adına çevrilir.
+2. Veritabanı adresi ve adı `HaberturkAnakumandaTicker/App.config` içinde tanımlıdır. Kayıtlı kullanıcı adı ve parola otomatik kullanılır.
+3. `HaberturkAnakumandaTicker.slnx` dosyasını açıp **Debug** veya **Release** derleyin. Projenin AnyCPU yapılandırması iki durumda da x86 çıktı üretir.
    VizTicker COM interop'u `HaberturkAnakumandaTicker/lib/Interop.VIZTICKERLib.dll` olarak projede.
 4. **Çalıştırma:** Uygulama **yönetici olarak** çalışır (`app.manifest` → `requireAdministrator`),
    çünkü VizTickerService yönetici olarak çalışıyor; aksi halde COM bağlantısı `CO_E_SERVER_EXEC_FAILURE` verir.
@@ -62,11 +87,26 @@ Bütün sahne isimleri tek yerde: `Viz/SceneConfig.cs`.
 
 Uygulama yayın ağındaki bir makinede çalıştığı için şu kurallar kodda zorunlu:
 
-- Viz Engine adresi sabit `127.0.0.1:6100`; değiştirilemez. İçinde `127.0.0.1` dışında IPv4 adresi geçen komut gönderilmez.
+- Viz Engine hedefi varsayılan olarak `127.0.0.1:6100`. Üst paneldeki hedef kutusunda yalnızca `App.config` > `VizHosts` listesindeki adresler çıkar (`127.0.0.1` her zaman var, başka adres elle eklenmedikçe seçilemez). Yerel olmayan hedef seçilirken onay istenir; ticker verisi (VizTickerService) yalnızca yerel hedefte gönderilir. İçinde `127.0.0.1` dışında IPv4 adresi geçen komut hiçbir hedefe gönderilmez.
 - VizTickerService'e yalnızca aynı makinedeki COM sunucusu üzerinden bağlanılır; tam olarak 1 `TickerService` süreci yoksa bağlanılmaz. Tickertalk bağlantısı yalnızca loopback'e açılır.
-- Logo komutlarından önce sahnedeki uzak IP alanları okunur; biri `127.0.0.1` değilse komut gönderilmez.
-- Shared memory yazımları yereldir (engine config'te `smm_udp_service` / `smm_tcp_service` = `NONE`).
+- Logo ve Grafikler komutlarından önce sahnedeki altı IP alanının tamamı `127.0.0.1` olarak doğrulanır. Okuma hatasında işlem durur.
+- Yazma izni yerel test hedefinde başlangıçta açıktır. Yönetim'de kapatıldığında Viz ve ticker komutları, otomatik gönderim ve F12 engellenir. Veritabanı düzenleme ayrı çalışır.
+- Shared memory verileri yalnızca yerel motora yazılır. Test motorunda `smm_udp_service` ve `smm_tcp_service` değerlerinin `NONE` olduğunu ayrıca kontrol edin.
 - Uygulama Viz ve VizTickerService ayarlarını değiştirmez.
+
+## Çevrimdışı test
+
+NuGet paketlerini geri yükledikten sonra proje kökünde PowerShell ile `./tests/Run-OfflineTests.ps1` çalıştırın.
+Testler sahte bir komut akışı kullanır. Formlar gösterilmeden oluşturulur. Viz Engine, VizTickerService ve MySQL bağlantısı açılmaz.
+Gerçek görüntü, COM servisinin grup okuma desteği ve sponsor katmanı için [prova listesine](BILGI_GEREKENLER.md) bakın.
+
+## Ekran düzenleme ve paylaşım
+
+Visual Studio'da çözümü derledikten sonra üst çubuk ve üç sütunlu kumanda için `MainForm.cs` dosyasını seçip **Shift+F7** tuşlarına basın. Bölüm içeriği için `UI` klasöründeki ilgili kontrolü aynı şekilde açın. Ana Bant için `PlaylistControl.cs`, Son Dakika ve Birazdan için `QuickBroadcastControl.cs` kullanılır. Yerleşimler `.Designer.cs` dosyalarındadır. Normal C# dosyaları olayları, verileri ve anlık ekran durumunu yönetir.
+
+Proje kökünde `./PaylasimHazirla.ps1` Release derleyip geçici klasöre temiz bir kaynak kopyası ve kullanıcı ZIP'i üretir. **Masaüstündeki htanakumanda klasörünü yenilemek** için asıl proje kökünden `./PaylasimHazirla.ps1 -MasaustunuGuncelle` çalıştırın. Önceki uygulama, kod ve yenilenen belgeler `%LOCALAPPDATA%\HaberturkAnakumandaTicker\Yedekler` altında tutulur. Eski yedeklerde kişisel bağlantı ayarları olabilir. Bunları paylaşmayın.
+
+**ZIP ve kaynak kopyası kayıtlı MySQL parolasını içerir. Paketi kişisel kullanım için saklayın.** Kurulum yönergesi [ILK_OKU.txt](ILK_OKU.txt) içindedir. ZIP uygulama, bağımlılıklar ve boş bir test ortamı için SQL dosyasını içerir. VIA arşivleri ve analizler ayrı kalır.
 
 ## Proje yapısı
 

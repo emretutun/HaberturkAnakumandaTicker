@@ -1,6 +1,5 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.Drawing;
 using System.Globalization;
 using System.Linq;
 using System.Windows.Forms;
@@ -23,12 +22,14 @@ namespace HaberturkAnakumandaTicker.UI
         private TobleronController _tob;
         private bool _filling;
         private bool _dirty;
+        private bool _databaseAvailable;
 
         /// <summary>
         /// Operatörün tabloda değiştirdiği satırlar. Kaydederken sadece bunlar DB'ye yazılır;
         /// diğer satırlar DB'den taze okunur (DB'de elle yapılan değişiklik ezilmesin).
         /// </summary>
         private readonly HashSet<int> _edited = new HashSet<int>();
+        private readonly HashSet<int> _editedValues = new HashSet<int>();
 
         public TobleronControl()
         {
@@ -38,9 +39,43 @@ namespace HaberturkAnakumandaTicker.UI
         public void Initialize(TobleronController tobleron)
         {
             _tob = tobleron;
-            _tob.ItemSent += item => lblNow.Text = "Sırada: " + item.DisplayName;
-            _tob.Error += msg => lblNow.Text = "HATA: " + msg;
-            tmrPoll.Enabled = chkAuto.Checked;
+            _tob.ItemSent += item =>
+            {
+                lblNow.Text = "Sırada: " + item.DisplayName;
+                lblNow.ForeColor = btnIn.BackColor;
+            };
+            _tob.Error += msg =>
+            {
+                lblNow.Text = "HATA: " + msg;
+                lblNow.ForeColor = btnOut.BackColor;
+            };
+            _tob.Stopped += () =>
+            {
+                lblNow.Text = "Döngü durdu";
+                lblNow.ForeColor = ForeColor;
+            };
+            SetDatabaseAvailable(_databaseAvailable);
+        }
+
+        internal void SetDatabaseAvailable(bool available)
+        {
+            _databaseAvailable = available;
+            btnSaveSend.Enabled = btnIn.Enabled = available;
+            btnSaveSend.BackColor = available ? btnSaveSend.FlatAppearance.BorderColor : dgvItems.ColumnHeadersDefaultCellStyle.BackColor;
+            btnIn.BackColor = available ? btnIn.FlatAppearance.BorderColor : dgvItems.ColumnHeadersDefaultCellStyle.BackColor;
+            tmrPoll.Enabled = available && chkAuto.Checked && _tob != null && !DesignMode &&
+                System.ComponentModel.LicenseManager.UsageMode != System.ComponentModel.LicenseUsageMode.Designtime;
+            lblPoll.Text = !available ? "Veritabanı bağlı değil" :
+                chkAuto.Checked ? "Güncelleme bekleniyor" : "Otomatik güncelleme kapalı";
+        }
+
+        internal void ResetSession()
+        {
+            if (_tob == null) return;
+            if (_tob.Running) _tob.StopRotation();
+            _sent.Clear();
+            lblNow.Text = "Durum bilinmiyor";
+            lblNow.ForeColor = ForeColor;
         }
 
         // ------------------------------------------------------------------ otomatik güncelleme
@@ -63,8 +98,7 @@ namespace HaberturkAnakumandaTicker.UI
 
         private void chkAuto_CheckedChanged(object sender, EventArgs e)
         {
-            tmrPoll.Enabled = chkAuto.Checked;
-            lblPoll.Text = chkAuto.Checked ? "-" : "kapalı";
+            SetDatabaseAvailable(_databaseAvailable);
         }
 
         /// <summary>
@@ -73,7 +107,8 @@ namespace HaberturkAnakumandaTicker.UI
         /// </summary>
         private void tmrPoll_Tick(object sender, EventArgs e)
         {
-            if (_tob == null || !_tob.IsReady) { lblPoll.Text = "bağlı değil"; return; }
+            if (!tmrPoll.Enabled) return;
+            if (_tob == null || !_tob.IsReady) { lblPoll.Text = "Yayın bağlantısı bekleniyor"; return; }
             try
             {
                 var items = _repo.GetAll();
@@ -85,8 +120,12 @@ namespace HaberturkAnakumandaTicker.UI
                     if (Signature(old) == Signature(i)) continue;
                     if (i.Value.HasValue && old.Value.HasValue && i.Value != old.Value && Math.Sign(i.Change) == Math.Sign(old.Change))
                     {
-                        i.Change = Math.Sign(i.Value.Value - old.Value.Value);
-                        _repo.UpdateValue(i.Id, i.Value, i.Change, i.IsActive);
+                        int direction = Math.Sign(i.Value.Value - old.Value.Value);
+                        if (direction != i.Change && !_repo.TryUpdateDirection(i, direction))
+                        {
+                            lblPoll.Text = "Veri değişti. Sonraki kontrolde tekrar okunacak.";
+                            return;
+                        }
                     }
                     changed.Add(i.DisplayName);
                 }
@@ -94,7 +133,7 @@ namespace HaberturkAnakumandaTicker.UI
                 {
                     _tob.WriteValues(items);
                     Remember(items);
-                    if (!_dirty && !dgvItems.IsCurrentCellInEditMode) ReloadData();
+                    if (!_dirty && !dgvItems.IsCurrentCellInEditMode) FillGrid(items);
                     else RefreshUntouchedRows(items);
                     lblPoll.Text = DateTime.Now.ToString("HH:mm:ss") + " güncellendi: " + string.Join(", ", changed);
                 }
@@ -116,23 +155,30 @@ namespace HaberturkAnakumandaTicker.UI
             if (_dirty && !Ui.Confirm("Kaydedilmemiş değişiklikler var. Yeniden yüklensin mi?")) return;
             try
             {
-                var items = _repo.GetAll();
-                _filling = true;
+                FillGrid(_repo.GetAll());
+            }
+            catch (Exception ex)
+            {
+                Ui.Error(ex);
+            }
+        }
+
+        private void FillGrid(List<EconomyItem> items)
+        {
+            _filling = true;
+            try
+            {
                 dgvItems.Rows.Clear();
                 foreach (var i in items)
                 {
                     var r = dgvItems.Rows[dgvItems.Rows.Add(i.DisplayName, FormatValue(i), colChange.Items[ChangeIndex(i.Change)], i.IsActive, i.LogoCode)];
                     r.Tag = i;
                 }
-                _filling = false;
                 _edited.Clear();
+                _editedValues.Clear();
                 SetDirty(false);
             }
-            catch (Exception ex)
-            {
-                _filling = false;
-                Ui.Error(ex);
-            }
+            finally { _filling = false; }
         }
 
         /// <summary>Operatörün dokunmadığı satırları DB'deki güncel değerlerle yeniler.</summary>
@@ -156,9 +202,9 @@ namespace HaberturkAnakumandaTicker.UI
             _filling = false;
         }
 
-        private static string FormatValue(EconomyItem i)
+        internal static string FormatValue(EconomyItem i)
         {
-            return i.Value.HasValue ? i.Value.Value.ToString("N" + (i.DecimalPlaces ?? 2), Tr) : "";
+            return i.Value.HasValue ? i.Value.Value.ToString("F" + (i.DecimalPlaces ?? 2), Tr) : "";
         }
 
         private static int ChangeIndex(int change)
@@ -170,12 +216,18 @@ namespace HaberturkAnakumandaTicker.UI
         /// "14.300,55" ve "14300,55" (Türkçe) ile "48.7001" (nokta ondalık) kabul edilir:
         /// virgül varsa ondalık ayracı virgüldür, yoksa nokta.
         /// </summary>
-        private static bool TryParseValue(string s, out decimal value)
+        internal static bool TryParseValue(string s, out decimal value)
         {
-            s = (s ?? "").Trim().Replace(" ", "");
+            s = (s ?? "").Trim();
+            value = 0;
             if (s.Contains(","))
+            {
+                if (!System.Text.RegularExpressions.Regex.IsMatch(s, @"^[+-]?(?:[0-9]+|[0-9]{1,3}(?:\.[0-9]{3})+),[0-9]+$"))
+                    return false;
                 s = s.Replace(".", "").Replace(",", ".");
-            return decimal.TryParse(s, NumberStyles.Number, CultureInfo.InvariantCulture, out value);
+            }
+            return decimal.TryParse(s, NumberStyles.AllowLeadingSign | NumberStyles.AllowDecimalPoint,
+                CultureInfo.InvariantCulture, out value);
         }
 
         /// <summary>Tablodaki değerleri doğrular ve model listesine çevirir. Hata varsa null.</summary>
@@ -185,10 +237,12 @@ namespace HaberturkAnakumandaTicker.UI
             var list = new List<EconomyItem>();
             foreach (DataGridViewRow r in dgvItems.Rows)
             {
-                var i = (EconomyItem)r.Tag;
+                var i = ((EconomyItem)r.Tag).Clone();
+                if (!_edited.Contains(i.Id)) continue;
                 string text = Convert.ToString(r.Cells[colValue.Index].Value);
-                if (text.Trim() == "") i.Value = null;
-                else
+                // Yalnız yön veya aktiflik değiştiyse gösterim için yuvarlanan fiyatı DB'ye yazma.
+                if (_editedValues.Contains(i.Id) && text.Trim() == "") i.Value = null;
+                else if (_editedValues.Contains(i.Id))
                 {
                     decimal v;
                     if (!TryParseValue(text, out v))
@@ -210,8 +264,7 @@ namespace HaberturkAnakumandaTicker.UI
         private void SetDirty(bool dirty)
         {
             _dirty = dirty;
-            btnSaveSend.BackColor = dirty ? Color.FromArgb(241, 196, 15) : SystemColors.Control;
-            btnSaveSend.Text = dirty ? "Değerleri Kaydet ve Gönder *" : "Değerleri Kaydet ve Gönder";
+            btnSaveSend.Text = dirty ? "Kaydet ve gönder *" : "Kaydet ve gönder";
         }
 
         // ------------------------------------------------------------------ olaylar
@@ -234,11 +287,12 @@ namespace HaberturkAnakumandaTicker.UI
             {
                 var row = dgvItems.Rows[e.RowIndex];
                 var item = (EconomyItem)row.Tag;
+                _editedValues.Add(item.Id);
                 decimal v;
                 if (item.Value.HasValue && TryParseValue(Convert.ToString(row.Cells[colValue.Index].Value), out v))
                 {
                     _filling = true;
-                    row.Cells[colChange.Index].Value = colChange.Items[ChangeIndex(Math.Sign(v - item.Value.Value))];
+                    row.Cells[colChange.Index].Value = colChange.Items[ChangeIndex(decimal.Compare(v, item.Value.Value))];
                     _filling = false;
                 }
             }
@@ -257,7 +311,7 @@ namespace HaberturkAnakumandaTicker.UI
             {
                 _tob.TakeIn(items);
                 Remember(items);
-                lblNow.ForeColor = Color.FromArgb(192, 57, 43);
+                lblNow.ForeColor = btnIn.BackColor;
             });
         }
 
@@ -267,7 +321,7 @@ namespace HaberturkAnakumandaTicker.UI
             {
                 _tob.TakeOut();
                 lblNow.Text = "Yayında değil";
-                lblNow.ForeColor = Color.DimGray;
+                lblNow.ForeColor = ForeColor;
             });
         }
 
@@ -280,12 +334,10 @@ namespace HaberturkAnakumandaTicker.UI
             if (items == null) return null;
             try
             {
-                // Sadece operatörün değiştirdiği satırlar yazılır; gönderilecek liste DB'den taze okunur
-                foreach (var i in items.Where(x => _edited.Contains(x.Id)))
-                    _repo.UpdateValue(i.Id, i.Value, i.Change, i.IsActive);
-                SetDirty(false);
-                ReloadData();
-                return _repo.GetAll();
+                if (items.Count > 0) _repo.UpdateValues(items);
+                var fresh = _repo.GetAll();
+                FillGrid(fresh);
+                return fresh;
             }
             catch (Exception ex)
             {

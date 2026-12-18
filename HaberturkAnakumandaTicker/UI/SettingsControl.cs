@@ -1,5 +1,4 @@
 ﻿using System;
-using System.Drawing;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
 using HaberturkAnakumandaTicker.Models;
@@ -8,7 +7,7 @@ namespace HaberturkAnakumandaTicker.UI
 {
     /// <summary>
     /// app_settings: sadece "Değer" sütunu düzenlenebilir.
-    /// viz_host / viz_port kilitli - Viz adresi kodda 127.0.0.1:6100 olarak sabit.
+    /// viz_host / viz_port kilitli. Hedef, App.config izin listesinden seçilir.
     /// </summary>
     public partial class SettingsControl : UserControl, IReloadable
     {
@@ -42,7 +41,7 @@ namespace HaberturkAnakumandaTicker.UI
                     if (IsLocked(s.Key))
                     {
                         r.ReadOnly = true;
-                        r.DefaultCellStyle.ForeColor = Color.Gray;
+                        r.DefaultCellStyle.ForeColor = lblNote.ForeColor;
                     }
                 }
             }

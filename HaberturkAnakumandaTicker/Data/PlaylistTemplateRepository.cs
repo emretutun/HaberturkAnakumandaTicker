@@ -24,27 +24,23 @@ namespace HaberturkAnakumandaTicker.Data
         /// <summary>Şablonu adetleriyle birlikte getirir.</summary>
         public PlaylistTemplate Get(int id)
         {
+            // Saat ve adetler aynı sorgudan gelsin. Eşzamanlı bir kayıtta iki sürüm karışmasın.
+            const string sql =
+                "SELECT t.id, t.name, t.hours_back, i.category_id, i.item_count " +
+                "FROM playlist_templates t LEFT JOIN playlist_template_items i ON i.template_id = t.id WHERE t.id = @id";
             PlaylistTemplate t = null;
             using (var conn = Db.Open())
+            using (var cmd = new MySqlCommand(sql, conn))
             {
-                using (var cmd = new MySqlCommand("SELECT id, name, hours_back FROM playlist_templates WHERE id = @id", conn))
+                cmd.Parameters.AddWithValue("@id", id);
+                using (var r = cmd.ExecuteReader())
                 {
-                    cmd.Parameters.AddWithValue("@id", id);
-                    using (var r = cmd.ExecuteReader())
+                    while (r.Read())
                     {
-                        if (r.Read())
+                        if (t == null)
                             t = new PlaylistTemplate { Id = r.GetInt("id"), Name = r.GetString("name"), HoursBack = r.GetInt("hours_back") };
-                    }
-                }
-                if (t == null) return null;
-
-                using (var cmd = new MySqlCommand("SELECT category_id, item_count FROM playlist_template_items WHERE template_id = @id", conn))
-                {
-                    cmd.Parameters.AddWithValue("@id", id);
-                    using (var r = cmd.ExecuteReader())
-                    {
-                        while (r.Read())
-                            t.Counts[r.GetInt("category_id")] = r.GetInt("item_count");
+                        int? category = r.GetIntOrNull("category_id");
+                        if (category.HasValue) t.Counts[category.Value] = r.GetInt("item_count");
                     }
                 }
             }

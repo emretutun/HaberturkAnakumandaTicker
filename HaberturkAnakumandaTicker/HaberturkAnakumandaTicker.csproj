@@ -114,6 +114,30 @@
     <Compile Include="UI\TobleronControl.Designer.cs">
       <DependentUpon>TobleronControl.cs</DependentUpon>
     </Compile>
+    <Compile Include="UI\AzSonraControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\AzSonraControl.Designer.cs">
+      <DependentUpon>AzSonraControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\SponsorControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\SponsorControl.Designer.cs">
+      <DependentUpon>SponsorControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\GraphicsControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\GraphicsControl.Designer.cs">
+      <DependentUpon>GraphicsControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\GuideForm.cs">
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="UI\GuideForm.Designer.cs">
+      <DependentUpon>GuideForm.cs</DependentUpon>
+    </Compile>
     <Compile Include="UI\Ui.cs" />
     <Compile Include="Viz\SceneConfig.cs" />
     <Compile Include="Viz\VizEngineClient.cs" />
@@ -140,8 +164,38 @@
       <AutoGen>True</AutoGen>
       <DependentUpon>Resources.resx</DependentUpon>
     </Compile>
+    <EmbeddedResource Include="UI\CategoryCrudControl.resx">
+      <DependentUpon>CategoryCrudControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\EconomyCrudControl.resx">
+      <DependentUpon>EconomyCrudControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\SettingsControl.resx">
+      <DependentUpon>SettingsControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\ControlPanelControl.resx">
+      <DependentUpon>ControlPanelControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\TobleronControl.resx">
+      <DependentUpon>TobleronControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\AzSonraControl.resx">
+      <DependentUpon>AzSonraControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\SponsorControl.resx">
+      <DependentUpon>SponsorControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\GraphicsControl.resx">
+      <DependentUpon>GraphicsControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\GuideForm.resx">
+      <DependentUpon>GuideForm.cs</DependentUpon>
+    </EmbeddedResource>
     <EmbeddedResource Include="UI\MessageCrudControl.resx">
       <DependentUpon>MessageCrudControl.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="UI\PlaylistControl.resx">
+      <DependentUpon>PlaylistControl.cs</DependentUpon>
     </EmbeddedResource>
     <EmbeddedResource Include="UI\QuickBroadcastControl.resx">
       <DependentUpon>QuickBroadcastControl.cs</DependentUpon>

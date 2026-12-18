@@ -35,7 +35,7 @@ namespace HaberturkAnakumandaTicker.Viz
         }
 
         /// <summary>Viz ve VizTicker bağlı mı (otomatik güncelleme sadece bağlıyken yazar).</summary>
-        public bool IsReady { get { return _b.IsReady; } }
+        public bool IsReady { get { return _b.Viz.IsLocal && !_b.Viz.ReadOnly && _b.IsReady; } }
 
         /// <summary>Döngü çalışıyor mu (TOBLERON VER'den sonra true).</summary>
         public bool Running { get; private set; }
@@ -43,28 +43,46 @@ namespace HaberturkAnakumandaTicker.Viz
         /// <summary>Şu an gönderilen (sıradaki kutuya yüklenecek) veri.</summary>
         public event Action<EconomyItem> ItemSent;
         public event Action<string> Error;
+        public event Action Stopped;
 
         // ------------------------------------------------------------------ değerler
 
         /// <summary>Aktif verilerin değerlerini yerel Viz shared memory'ye yazar ve döngü listesini günceller.</summary>
         public void WriteValues(IEnumerable<EconomyItem> items)
         {
-            _b.Connect();
-            var list = items.Where(i => i.IsActive).OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList();
+            _b.EnsureLocalForTicker();
+            var list = PlayableItems(items);
+            // Otomatik güncelleme başka bir sahneyi yüklememeli.
+            _b.EnsureEngine();
+            if (!_b.Ticker.IsConnected) _b.Ticker.Connect();
             foreach (var i in list)
             {
-                if (i.Value.HasValue)
-                {
-                    int dec = i.DecimalPlaces ?? 2;
-                    _b.Viz.SetSharedMemory(i.ShmBaseKey + "/" + SceneConfig.EconomyValueField,
-                        i.Value.Value.ToString("F" + dec, CultureInfo.InvariantCulture));
-                }
+                int dec = i.DecimalPlaces ?? 2;
+                _b.Viz.SetSharedMemory(i.ShmBaseKey + "/" + SceneConfig.EconomyValueField,
+                    i.Value.Value.ToString("F" + dec, CultureInfo.InvariantCulture));
                 _b.Viz.SetSharedMemory(i.ShmBaseKey + "/" + SceneConfig.EconomyChangeField, Math.Sign(i.Change).ToString(CultureInfo.InvariantCulture));
                 _b.Viz.SetSharedMemory(i.ShmBaseKey + "/" + SceneConfig.EconomyDecimalField,
                     i.DecimalPlaces.HasValue ? i.DecimalPlaces.Value.ToString(CultureInfo.InvariantCulture) : "");
             }
+            var next = _items.Count > 0 ? _items[_next].Id : (int?)null;
             _items = list;
-            if (_next >= _items.Count) _next = 0;
+            _next = Math.Max(0, list.FindIndex(i => i.Id == next));
+            if (Running && list.Count == 0) TakeOut();
+        }
+
+        internal static List<EconomyItem> PlayableItems(IEnumerable<EconomyItem> items)
+        {
+            // Değeri silinen ürün önceki SHM değerini yeniden göstermesin.
+            var list = items.Where(i => i.IsActive && i.Value.HasValue)
+                .OrderBy(i => i.SortOrder).ThenBy(i => i.Id).ToList();
+            var keys = new HashSet<string>(StringComparer.Ordinal);
+            foreach (var item in list)
+            {
+                item.Validate();
+                if (!keys.Add(item.ShmBaseKey))
+                    throw new VizException("Aynı logo kodu birden fazla aktif üründe kullanılıyor: " + item.LogoCode);
+            }
+            return list;
         }
 
         // ------------------------------------------------------------------ ver / al
@@ -74,23 +92,30 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             WriteValues(items);
             if (_items.Count == 0)
-                throw new VizException("Tobleron'da gösterilecek aktif ekonomi verisi yok.");
-            Running = true;
+                throw new VizException("Tobleron için değeri girilmiş aktif bir ürün yok.");
+            StopRotation();
             _next = 0;
             SendNext();
             EnsureFlipChain();
             _b.Viz.SetText(SceneConfig.TobleronStatusPath, "ON");
             _b.GoLayer(SceneConfig.LayerTobleron, SceneConfig.TobleronLayerStopsByTime, SceneConfig.StopTobleron);
+            Running = true;
         }
 
         /// <summary>Tobleronu ekrandan alır ve döngüyü durdurur.</summary>
         public void TakeOut()
         {
-            _b.Connect();
-            Running = false;
-            _delay.Stop();
+            StopRotation();
+            _b.EnsureEngine();
             _b.GoLayer(SceneConfig.LayerTobleron, SceneConfig.TobleronLayerStopsByTime, SceneConfig.StopOut);
             _b.Viz.SetText(SceneConfig.TobleronStatusPath, "OFF");
+        }
+
+        public void StopRotation()
+        {
+            _delay.Stop();
+            Running = false;
+            Stopped?.Invoke();
         }
 
         /// <summary>TOBANIM zinciri durmuşsa başlatır (iki alt director'ın zamanı ilerlemiyorsa).</summary>
@@ -110,7 +135,7 @@ namespace HaberturkAnakumandaTicker.Viz
 
         private void OnTickerEvent(TickerEvent e)
         {
-            if (!Running || e.Kind != "run" || e.Ticker != SceneConfig.Tobleron.ElementSource || e.IsScrollerEmpty) return;
+            if (!Running || !IsReady || e.Kind != "run" || e.Ticker != SceneConfig.Tobleron.ElementSource || e.IsScrollerEmpty) return;
             if ((DateTime.Now - _lastSend).TotalSeconds < IgnoreAfterSendSec) return;
             if (!_delay.Enabled) _delay.Start();
         }
@@ -118,9 +143,15 @@ namespace HaberturkAnakumandaTicker.Viz
         private void SendNextSafe()
         {
             if (!Running) return;
-            try { SendNext(); }
+            if (!IsReady) { StopRotation(); return; }
+            try
+            {
+                _b.EnsureEngine();
+                SendNext();
+            }
             catch (Exception ex)
             {
+                StopRotation();
                 var h = Error;
                 if (h != null) h(ex.Message);
             }
@@ -130,7 +161,6 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             if (_items.Count == 0) return;
             var item = _items[_next % _items.Count];
-            _next = (_next + 1) % _items.Count;
 
             var def = SceneConfig.Tobleron;
             var group = new TickerGroup("tobleron_" + item.Id)
@@ -138,6 +168,7 @@ namespace HaberturkAnakumandaTicker.Viz
                     .Value(def.Label1, item.DisplayName)
                     .Value(def.Label2, item.ShmBaseKey));
             _b.Ticker.ReplaceAll(def.ElementSource, new List<TickerGroup> { group });
+            _next = (_next + 1) % _items.Count;
             _lastSend = DateTime.Now;
 
             var h = ItemSent;

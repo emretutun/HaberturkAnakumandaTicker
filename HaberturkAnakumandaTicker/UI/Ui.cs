@@ -54,7 +54,7 @@ namespace HaberturkAnakumandaTicker.UI
                 {
                     case 1451: return "Bu kayda bağlı başka kayıtlar var, önce onları silin.\n\n" + my.Message;
                     case 1062: return "Bu değer zaten kayıtlı (benzersiz olmalı).\n\n" + my.Message;
-                    case 1045: return "MySQL kullanıcı adı/şifre hatalı (App.config).\n\n" + my.Message;
+                    case 1045: return "MySQL erişimi reddedildi. Yapılandırma dosyasındaki bağlantı bilgilerini kontrol edin.";
                     case 1042:
                     case 0: return "MySQL'e bağlanılamadı (127.0.0.1:3306).\n\n" + my.Message;
                 }

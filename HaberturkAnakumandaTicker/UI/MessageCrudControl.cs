@@ -1,7 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel;
-using System.Drawing;
 using System.Linq;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
@@ -27,7 +26,7 @@ namespace HaberturkAnakumandaTicker.UI
         private bool _filling;
 
         /// <summary>"Seçiliyi Yayına Gönder" için (MainForm verir). Yoksa buton uyarı verir.</summary>
-        private VizTickerManager _ticker;
+        private Broadcaster _broadcaster;
 
         public MessageCrudControl()
         {
@@ -35,9 +34,9 @@ namespace HaberturkAnakumandaTicker.UI
             ApplyMessageType();
         }
 
-        public void InitializeTicker(VizTickerManager ticker)
+        public void InitializeTicker(Broadcaster broadcaster)
         {
-            _ticker = ticker;
+            _broadcaster = broadcaster;
         }
 
         /// <summary>Bu kontrolün yönettiği mesaj tipi (Designer'da Properties penceresinden seçilir).</summary>
@@ -60,19 +59,19 @@ namespace HaberturkAnakumandaTicker.UI
         /// <summary>Tipe göre alanları gösterir/gizler.</summary>
         private void ApplyMessageType()
         {
+            // Kontrolün kendi tasarım yüzeyinde tüm mesaj türlerinin alanları düzenlenebilsin.
+            if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
             lblFilter.Visible = cmbFilter.Visible = HasCategory;
             lblCategory.Visible = cmbCategory.Visible = HasCategory;
             colCategory.Visible = HasCategory;
 
-            lblText2.Visible = txtText2.Visible = IsKj;
-            lblBumper.Visible = cmbBumper.Visible = IsKj;
+            pnlKj.Visible = IsKj;
             colText2.Visible = colBumper.Visible = IsKj;
 
             // Ana ticker "Yayın Listesi" sekmesinden gönderiliyor; diğer tiplerde tek mesaj gönderilir
             btnSendSelected.Visible = !HasCategory;
 
-            lblText1.Text = IsKj ? "Üst Satır:" : "Metin:";
-            colText1.HeaderText = IsKj ? "Üst Satır" : "Metin";
+            lblText1.Text = colText1.HeaderText = IsKj ? "Üst satır" : "Metin";
         }
 
         // ------------------------------------------------------------------ olaylar
@@ -103,15 +102,14 @@ namespace HaberturkAnakumandaTicker.UI
                         (def == null ? "?" : def.ElementSource) + "). Önce sahneyi ve SceneConfig'i güncelleyin.");
                 return;
             }
-            if (!m.IsPlayableAt(DateTime.Now) &&
-                !Ui.Confirm("Bu mesaj pasif ya da geçerlilik tarihi dışında. Yine de gönderilsin mi?"))
-                return;
-
             try
             {
-                if (_ticker == null) throw new InvalidOperationException("VizTicker yöneticisi hazır değil.");
-                if (!_ticker.IsConnected) _ticker.Connect();
-                _ticker.ReplaceAll(def.ElementSource, TickerPlaylistBuilder.BuildSimple(_messageType, new[] { m }));
+                m = _repo.RequireCurrent(m, false);
+                if (!m.IsPlayableAt(DateTime.Now) &&
+                    !Ui.Confirm("Bu mesaj pasif ya da geçerlilik tarihi dışında. Yine de gönderilsin mi?"))
+                    return;
+                if (_broadcaster == null) throw new InvalidOperationException("Yayın bağlantısı hazır değil.");
+                _broadcaster.Send(_messageType, new[] { m });
                 lblMode.Text = "Yayına gönderildi: #" + m.Id + " (" + DateTime.Now.ToString("HH:mm:ss") + ")";
             }
             catch (Exception ex)
@@ -202,7 +200,7 @@ namespace HaberturkAnakumandaTicker.UI
                 r.Cells[colFrom.Index].Value = Ui.FormatDate(m.ValidFrom);
                 r.Cells[colTo.Index].Value = Ui.FormatDate(m.ValidTo);
                 if (!m.IsPlayableAt(now))
-                    r.DefaultCellStyle.ForeColor = Color.Gray;   // yayına gitmeyecek
+                    r.DefaultCellStyle.ForeColor = lblText1.ForeColor;   // yayına gitmeyecek
             }
             dgvItems.ClearSelection();
             _filling = false;
@@ -327,15 +325,7 @@ namespace HaberturkAnakumandaTicker.UI
             group[j] = m;
             try
             {
-                for (int k = 0; k < group.Count; k++)
-                {
-                    int newSort = (k + 1) * 10;
-                    if (group[k].SortOrder != newSort)
-                    {
-                        group[k].SortOrder = newSort;
-                        _repo.Update(group[k]);
-                    }
-                }
+                _repo.SaveOrder(group);
                 _editingId = m.Id;
                 ReloadData();
             }

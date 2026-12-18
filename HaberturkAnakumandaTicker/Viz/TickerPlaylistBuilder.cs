@@ -1,4 +1,5 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
 using System.Linq;
 using HaberturkAnakumandaTicker.Models;
 
@@ -17,19 +18,28 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             var def = SceneConfig.Main;
             var groups = new List<TickerGroup>();
-            var messages = playable.ToList();
+            var messages = playable.ToLookup(m => m.CategoryId);
             int n = 0;
 
-            foreach (var cat in categories.Where(c => c.IsActive).OrderBy(c => c.SortOrder))
+            foreach (var cat in categories.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
             {
+                var items = messages[cat.Id];
+                if (items.Any() && !string.IsNullOrWhiteSpace(cat.SeparatorTemplate) &&
+                    !cat.SeparatorTemplate.StartsWith("LCL_", StringComparison.Ordinal))
+                    throw new InvalidOperationException(cat.Title + " için V03 ayraç şablonunu seçin.");
+                if (cat.TooFewMessages(items.Count()))
+                    throw new InvalidOperationException(cat.Title + " için en az " + Category.MinPerTaggedCategory + " haber gerekli.");
                 bool first = true;
                 // Kategori içindeki sıra, verilen listenin sırası (DB'den Gönder: sort_order,
                 // Yayın Listesi: en yeni önce). Burada yeniden sıralanmıyor.
-                foreach (var m in messages.Where(x => x.CategoryId == cat.Id))
+                foreach (var m in items)
                 {
+                    if (m.MessageType != MessageType.MAIN)
+                        throw new ArgumentException("Ana banda yalnızca ana bant haberleri gönderilebilir.");
+                    m.ValidateText();
                     var g = new TickerGroup("main_" + (++n));
                     int key = 1;
-                    if (first && !string.IsNullOrEmpty(cat.SeparatorTemplate))
+                    if (first && !string.IsNullOrWhiteSpace(cat.SeparatorTemplate))
                         g.Add(new TickerElement(key++, cat.SeparatorTemplate));
                     g.Add(new TickerElement(key, def.Template).Value(def.Label1, m.Text1));
                     groups.Add(g);
@@ -43,10 +53,15 @@ namespace HaberturkAnakumandaTicker.Viz
         public static List<TickerGroup> BuildSimple(MessageType type, IEnumerable<TickerMessage> playable)
         {
             var def = SceneConfig.For(type);
+            if (def == null || type == MessageType.MAIN)
+                throw new ArgumentException("Tek şablonlu bant tipi seçin.");
             var groups = new List<TickerGroup>();
             int n = 0;
             foreach (var m in playable.OrderBy(x => x.SortOrder))
             {
+                if (m.MessageType != type)
+                    throw new ArgumentException("Seçili mesajın tipi hedef bantla uyuşmuyor.");
+                m.ValidateText();
                 var e = new TickerElement(1, def.Template).Value(def.Label1, m.Text1);
                 if (type == MessageType.SD_KJ)
                 {

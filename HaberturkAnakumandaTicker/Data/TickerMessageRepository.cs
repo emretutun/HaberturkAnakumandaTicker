@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Linq;
 using HaberturkAnakumandaTicker.Models;
 using MySql.Data.MySqlClient;
 
@@ -10,6 +11,16 @@ namespace HaberturkAnakumandaTicker.Data
         private const string SelectSql =
             "SELECT id, message_type, category_id, text1, text2, bumper_type, sort_order, is_active, " +
             "valid_from, valid_to, created_at, updated_at FROM ticker_messages";
+
+        private const string Playable =
+            "is_active = 1 AND (valid_from IS NULL OR valid_from <= NOW())" +
+            " AND (valid_to IS NULL OR valid_to >= NOW())";
+
+        private const string ActiveCategory = " AND category_id IN (SELECT id FROM categories WHERE is_active = 1)";
+
+        private const string PlaylistWhere =
+            " WHERE message_type = 'MAIN' AND " + Playable +
+            " AND created_at >= @from AND created_at < @until" + ActiveCategory;
 
         public List<TickerMessage> GetAll()
         {
@@ -29,40 +40,89 @@ namespace HaberturkAnakumandaTicker.Data
         /// </summary>
         public List<TickerMessage> GetPlayable(MessageType type)
         {
-            const string where =
-                " m WHERE m.message_type = @type AND m.is_active = 1" +
-                " AND (m.valid_from IS NULL OR m.valid_from <= NOW())" +
-                " AND (m.valid_to IS NULL OR m.valid_to >= NOW())";
-
-            string sql = type == MessageType.MAIN
-                ? SelectSql + where +
-                  " AND EXISTS (SELECT 1 FROM categories c WHERE c.id = m.category_id AND c.is_active = 1)" +
-                  " ORDER BY (SELECT c.sort_order FROM categories c WHERE c.id = m.category_id), m.sort_order, m.id"
-                : SelectSql + where + " ORDER BY m.sort_order, m.id";
-
-            return Query(sql, cmd => cmd.Parameters.AddWithValue("@type", type.ToString()));
+            string skipped;
+            return GetPlayable(type, out skipped);
         }
 
-        /// <summary>
-        /// Yayın listesi için: bir kategorinin, verilen tarih aralığında GİRİLMİŞ (created_at),
-        /// aktif ve şu an geçerli MAIN mesajlarından en yeni <paramref name="limit"/> tanesi.
-        /// </summary>
-        public List<TickerMessage> GetLatestForPlaylist(int categoryId, DateTime from, DateTime to, int limit)
+        public List<TickerMessage> GetPlayable(MessageType type, out string skipped, IEnumerable<Category> categories = null)
+        {
+            skipped = "";
+            var messages = Query(SelectSql + " WHERE message_type = @type AND " + Playable +
+                (type == MessageType.MAIN ? ActiveCategory : "") + " ORDER BY sort_order, id",
+                cmd => cmd.Parameters.AddWithValue("@type", type.ToString()));
+            if (type != MessageType.MAIN) return messages;
+            return SelectAutomatic(categories ?? new CategoryRepository().GetAll(true), messages, out skipped);
+        }
+
+        // Otomatik dolumda yetersiz kategoriyi atla, diğer kategorilerin yayınını engelleme.
+        internal static List<TickerMessage> SelectAutomatic(IEnumerable<Category> categories,
+            IEnumerable<TickerMessage> playable, out string skipped)
+        {
+            var byCategory = playable.ToLookup(m => m.CategoryId);
+            var result = new List<TickerMessage>();
+            var missing = new List<string>();
+            foreach (var c in categories.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
+            {
+                var items = byCategory[c.Id];
+                int count = items.Count();
+                if (c.TooFewMessages(count))
+                    missing.Add(c.Title + " (" + count + ")");
+                else
+                    result.AddRange(items);
+            }
+            skipped = missing.Count == 0 ? "" : string.Join(", ", missing) +
+                " için gerekli " + Category.MinPerTaggedCategory + " haber bulunmadığından bu kategoriler atlandı.";
+            return result;
+        }
+
+        /// <summary>Yönetim veya hızlı yayın ekranında seçilen mesajı göndermeden önce tekrar denetler.</summary>
+        public TickerMessage RequireCurrent(TickerMessage selected, bool requirePlayable = true)
+        {
+            string sql = SelectSql + " WHERE id = @id" + (requirePlayable ? " AND " + Playable : "");
+            var current = Query(sql, cmd => cmd.Parameters.AddWithValue("@id", selected.Id)).SingleOrDefault();
+            if (!selected.MatchesContent(current))
+                throw new InvalidOperationException("Mesaj değişmiş, silinmiş veya yayın için geçersiz. Listeyi yenileyip tekrar seçin.");
+            return current;
+        }
+
+        /// <summary>Aralıkta girilmiş ve şu an geçerli haberlerden kategori başına en yeni N kayıt (MySQL 8).</summary>
+        public List<TickerMessage> GetLatestForPlaylist(DateTime from, DateTime to, int limit)
         {
             if (limit <= 0) return new List<TickerMessage>();
-            const string where =
-                " WHERE message_type = 'MAIN' AND category_id = @cat AND is_active = 1" +
-                " AND (valid_from IS NULL OR valid_from <= NOW())" +
-                " AND (valid_to IS NULL OR valid_to >= NOW())" +
-                " AND created_at BETWEEN @from AND @to" +
-                " ORDER BY created_at DESC, id DESC LIMIT @limit";
-            return Query(SelectSql + where, cmd =>
+            const string sql =
+                "SELECT * FROM (SELECT m.*, ROW_NUMBER() OVER (PARTITION BY category_id ORDER BY created_at DESC, id DESC) AS rn" +
+                " FROM ticker_messages m" + PlaylistWhere + ") ranked WHERE rn <= @limit ORDER BY category_id, rn";
+            return Query(sql, cmd =>
             {
-                cmd.Parameters.AddWithValue("@cat", categoryId);
-                cmd.Parameters.AddWithValue("@from", from);
-                cmd.Parameters.AddWithValue("@to", to);
+                AddRange(cmd, from, to);
                 cmd.Parameters.AddWithValue("@limit", limit);
             });
+        }
+
+        public Dictionary<int, int> CountForPlaylist(DateTime from, DateTime to)
+        {
+            const string sql = "SELECT category_id, COUNT(*) AS n FROM ticker_messages" + PlaylistWhere + " GROUP BY category_id";
+            var result = new Dictionary<int, int>();
+            using (var conn = Db.Open())
+            using (var cmd = new MySqlCommand(sql, conn))
+            {
+                AddRange(cmd, from, to);
+                using (var r = cmd.ExecuteReader())
+                    while (r.Read()) result.Add(r.GetInt("category_id"), r.GetInt("n"));
+            }
+            return result;
+        }
+
+        // Seçiciler dakikayı gösterir. Gizli saniyeler ilk ve son dakikadaki haberleri dışlamasın.
+        internal static DateTime Minute(DateTime value)
+        {
+            return value.AddTicks(-(value.Ticks % TimeSpan.TicksPerMinute));
+        }
+
+        private static void AddRange(MySqlCommand cmd, DateTime from, DateTime to)
+        {
+            cmd.Parameters.AddWithValue("@from", Minute(from));
+            cmd.Parameters.AddWithValue("@until", Minute(to).AddMinutes(1));
         }
 
         public TickerMessage GetById(int id)
@@ -113,11 +173,37 @@ namespace HaberturkAnakumandaTicker.Data
             }
         }
 
+        /// <summary>Sıralama sırasında diğer editörlerin haber metni veya yayın bilgisi ezilmez.</summary>
+        public void SaveOrder(IList<TickerMessage> ordered)
+        {
+            const string sql = "UPDATE ticker_messages SET sort_order = @next " +
+                "WHERE id = @id AND sort_order = @previous AND message_type = @type AND category_id <=> @cat";
+            using (var conn = Db.Open())
+            using (var tx = conn.BeginTransaction())
+            using (var cmd = new MySqlCommand(sql, conn, tx))
+            {
+                for (int i = 0; i < ordered.Count; i++)
+                {
+                    var m = ordered[i];
+                    int next = (i + 1) * 10;
+                    if (m.SortOrder == next) continue;
+                    cmd.Parameters.Clear();
+                    cmd.Parameters.AddWithValue("@next", next);
+                    cmd.Parameters.AddWithValue("@id", m.Id);
+                    cmd.Parameters.AddWithValue("@previous", m.SortOrder);
+                    cmd.Parameters.AddWithValue("@type", m.MessageType.ToString());
+                    cmd.Parameters.AddWithValue("@cat", Db.ToDb(m.CategoryId));
+                    if (cmd.ExecuteNonQuery() != 1)
+                        throw new InvalidOperationException("Haber sırası değişmiş. Listeyi yenileyip tekrar deneyin.");
+                }
+                tx.Commit();
+            }
+        }
+
         /// <summary>Tip kurallari: MAIN kategorisiz olamaz, text2/bumper sadece SD_KJ'de anlamli.</summary>
         private static void Validate(TickerMessage m)
         {
-            if (string.IsNullOrWhiteSpace(m.Text1))
-                throw new ArgumentException("Metin (text1) bos olamaz.");
+            m.ValidateText();
             if (m.MessageType == MessageType.MAIN && !m.CategoryId.HasValue)
                 throw new ArgumentException("MAIN mesajinin kategorisi secilmeli.");
             if (m.ValidFrom.HasValue && m.ValidTo.HasValue && m.ValidFrom > m.ValidTo)

@@ -94,7 +94,7 @@ namespace HaberturkAnakumandaTicker.UI
             if (string.IsNullOrEmpty(c.SeparatorTemplate))
                 cmbSeparator.SelectedIndex = NoSeparatorIndex;
             else
-                cmbSeparator.SelectedItem = c.SeparatorTemplate;
+                cmbSeparator.SelectedIndex = cmbSeparator.Items.IndexOf(c.SeparatorTemplate);
             numSort.Value = Math.Max(numSort.Minimum, Math.Min(numSort.Maximum, c.SortOrder));
             chkActive.Checked = c.IsActive;
         }
@@ -117,7 +117,7 @@ namespace HaberturkAnakumandaTicker.UI
         {
             if (txtCode.Text.Trim() == "" || txtTitle.Text.Trim() == "" || cmbSeparator.SelectedItem == null)
             {
-                Ui.Info("Kod, başlık ve ayraç template zorunlu.");
+                Ui.Info("Kod ve başlığı girin. Kulakçık kullanılmayacaksa ayraç şablonunda “Ayraç yok” seçeneğini seçin.");
                 return;
             }
             var c = new Category

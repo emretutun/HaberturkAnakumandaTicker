@@ -1,6 +1,5 @@
 ﻿using System;
-using System.Collections.Generic;
-using System.Drawing;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
 using HaberturkAnakumandaTicker.Models;
@@ -21,6 +20,7 @@ namespace HaberturkAnakumandaTicker.UI
 
         private VizEngineClient _viz;
         private VizTickerManager _ticker;
+        private Broadcaster _broadcaster;
 
         public ControlPanelControl()
         {
@@ -29,10 +29,12 @@ namespace HaberturkAnakumandaTicker.UI
         }
 
         /// <summary>MainForm'daki ortak bağlantıları verir.</summary>
-        public void Initialize(VizEngineClient viz, VizTickerManager ticker)
+        public void Initialize(Broadcaster broadcaster)
         {
-            _viz = viz;
-            _ticker = ticker;
+            _broadcaster = broadcaster;
+            _viz = broadcaster.Viz;
+            _ticker = broadcaster.Ticker;
+            _broadcaster.Log += AddLog;
             _ticker.Log += AddLog;
             _ticker.EventReceived += OnTickerEvent;
             chkAllowWrite.Checked = !_viz.ReadOnly;
@@ -58,8 +60,15 @@ namespace HaberturkAnakumandaTicker.UI
         private void chkAllowWrite_CheckedChanged(object sender, EventArgs e)
         {
             if (_viz == null) return;
+            if (!chkAllowWrite.Checked && _broadcaster.ActiveSponsor != null)
+            {
+                chkAllowWrite.Checked = true;
+                Ui.Info("Canlı pencereye dönüş için önce sponsoru alın veya bitmesini bekleyin.");
+                return;
+            }
             _viz.ReadOnly = !chkAllowWrite.Checked;
-            AddLog(_viz.ReadOnly ? "Viz: salt okunur mod." : "Viz: yazma komutlarına izin verildi (127.0.0.1:6100).");
+            AddLog(_viz.ReadOnly ? "Viz: salt okunur mod." : "Viz: yazma komutlarına izin verildi (" + _viz.Host + ":" + VizEngineClient.Port + ").");
+            UpdateState();
         }
 
         private void chkLegacyTr_CheckedChanged(object sender, EventArgs e)
@@ -74,13 +83,14 @@ namespace HaberturkAnakumandaTicker.UI
         {
             Run("Ana ticker gönder", () =>
             {
-                var groups = TickerPlaylistBuilder.BuildMain(
-                    _categories.GetAll(true),
-                    _messages.GetPlayable(MessageType.MAIN));
+                var categories = _categories.GetAll(true);
+                string skipped;
+                var messages = _messages.GetPlayable(MessageType.MAIN, out skipped, categories);
+                if (skipped != "") AddLog(skipped);
+                var groups = TickerPlaylistBuilder.BuildMain(categories, messages);
                 if (groups.Count == 0)
                 {
-                    Ui.Info("Yayına gidecek aktif ana ticker mesajı yok.");
-                    return;
+                    throw new VizException("Yayına gidecek aktif ana ticker mesajı yok.\n" + skipped);
                 }
                 _ticker.ReplaceAll(SceneConfig.Main.ElementSource, groups);
             });
@@ -88,12 +98,12 @@ namespace HaberturkAnakumandaTicker.UI
 
         private void btnMainIn_Click(object sender, EventArgs e)
         {
-            RunViz("Ticker VER", () => GoMainLayer(SceneConfig.StopMainTicker));
+            RunViz("Ticker VER", () => _broadcaster.TakeInAsync(MessageType.MAIN));
         }
 
         private void btnMainOut_Click(object sender, EventArgs e)
         {
-            RunViz("Ticker AL", () => GoMainLayer(SceneConfig.StopOut));
+            RunViz("Ticker AL", () => _broadcaster.TakeOutAsync(MessageType.MAIN));
         }
 
         // ------------------------------------------------------------------ son dakika tek
@@ -105,8 +115,7 @@ namespace HaberturkAnakumandaTicker.UI
                 var groups = TickerPlaylistBuilder.BuildSimple(MessageType.SD_TEK, _messages.GetPlayable(MessageType.SD_TEK));
                 if (groups.Count == 0)
                 {
-                    Ui.Info("Yayına gidecek aktif 'Son Dakika Tek' mesajı yok.");
-                    return;
+                    throw new VizException("Yayına gidecek aktif 'Son Dakika Tek' mesajı yok.");
                 }
                 _ticker.ReplaceAll(SceneConfig.SdTek.ElementSource, groups);
             });
@@ -115,13 +124,13 @@ namespace HaberturkAnakumandaTicker.UI
         /// <summary>Son dakika bandı ana bandın yerine gelir (MainTickerLayer → SDTEK).</summary>
         private void btnSdTekIn_Click(object sender, EventArgs e)
         {
-            RunViz("SD Tek VER", () => GoMainLayer(SceneConfig.StopSdTek));
+            RunViz("SD Tek VER", () => _broadcaster.TakeInAsync(MessageType.SD_TEK));
         }
 
         /// <summary>Ana haber bandına geri döner (MainTickerLayer → TICKER).</summary>
         private void btnSdTekOut_Click(object sender, EventArgs e)
         {
-            RunViz("SD Tek AL", () => GoMainLayer(SceneConfig.StopMainTicker));
+            RunViz("SD Tek AL", () => _broadcaster.TakeOutAsync(MessageType.SD_TEK));
         }
 
         private void btnSdTekClear_Click(object sender, EventArgs e)
@@ -139,8 +148,7 @@ namespace HaberturkAnakumandaTicker.UI
                 var groups = TickerPlaylistBuilder.BuildSimple(MessageType.BIRAZDAN, _messages.GetPlayable(MessageType.BIRAZDAN));
                 if (groups.Count == 0)
                 {
-                    Ui.Info("Yayına gidecek aktif 'Birazdan' mesajı yok.");
-                    return;
+                    throw new VizException("Yayına gidecek aktif 'Birazdan' mesajı yok.");
                 }
                 _ticker.ReplaceAll(SceneConfig.Birazdan.ElementSource, groups);
             });
@@ -149,13 +157,13 @@ namespace HaberturkAnakumandaTicker.UI
         /// <summary>Birazdan bandı ana bandın yerine gelir (MainTickerLayer → BIRAZDAN).</summary>
         private void btnBirazdanIn_Click(object sender, EventArgs e)
         {
-            RunViz("Birazdan VER", () => GoMainLayer(SceneConfig.StopBirazdan));
+            RunViz("Birazdan VER", () => _broadcaster.TakeInAsync(MessageType.BIRAZDAN));
         }
 
         /// <summary>Ana haber bandına geri döner (MainTickerLayer → TICKER).</summary>
         private void btnBirazdanOut_Click(object sender, EventArgs e)
         {
-            RunViz("Birazdan AL", () => GoMainLayer(SceneConfig.StopMainTicker));
+            RunViz("Birazdan AL", () => _broadcaster.TakeOutAsync(MessageType.BIRAZDAN));
         }
 
         private void btnBirazdanClear_Click(object sender, EventArgs e)
@@ -173,8 +181,7 @@ namespace HaberturkAnakumandaTicker.UI
                 var groups = TickerPlaylistBuilder.BuildSimple(MessageType.SD_CIFT, _messages.GetPlayable(MessageType.SD_CIFT));
                 if (groups.Count == 0)
                 {
-                    Ui.Info("Yayına gidecek aktif 'Son Dakika Çift' mesajı yok.");
-                    return;
+                    throw new VizException("Yayına gidecek aktif 'Son Dakika Çift' mesajı yok.");
                 }
                 _ticker.ReplaceAll(SceneConfig.SdCift.ElementSource, groups);
             });
@@ -182,22 +189,16 @@ namespace HaberturkAnakumandaTicker.UI
 
         /// <summary>
         /// Büyük son dakika ekrana gelir (SonDakikaLayerContainer → TickerBuyukSonDakika).
-        /// Sahne giriş animasyonunu tobleronStatus'a göre seçiyor; tobleron henüz uygulamada
-        /// yönetilmediği için OFF yazılıyor.
+        /// Giriş animasyonu güncel tobleronStatus ile seçilir.
         /// </summary>
         private void btnSdCiftIn_Click(object sender, EventArgs e)
         {
-            RunViz("SD Çift VER", () =>
-            {
-                _viz.SetText(SceneConfig.TobleronStatusPath, "OFF");
-                GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopSdCift);
-            });
+            RunViz("SD Çift VER", () => _broadcaster.TakeInAsync(MessageType.SD_CIFT));
         }
 
         private void btnSdCiftOut_Click(object sender, EventArgs e)
         {
-            RunViz("SD Çift AL", () =>
-                GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopOut));
+            RunViz("SD Çift AL", () => _broadcaster.TakeOutAsync(MessageType.SD_CIFT));
         }
 
         private void btnSdCiftClear_Click(object sender, EventArgs e)
@@ -215,8 +216,7 @@ namespace HaberturkAnakumandaTicker.UI
                 var groups = TickerPlaylistBuilder.BuildSimple(MessageType.SD_KJ, _messages.GetPlayable(MessageType.SD_KJ));
                 if (groups.Count == 0)
                 {
-                    Ui.Info("Yayına gidecek aktif 'Son Dakika KJ' mesajı yok.");
-                    return;
+                    throw new VizException("Yayına gidecek aktif 'Son Dakika KJ' mesajı yok.");
                 }
                 _ticker.ReplaceAll(SceneConfig.SdKj.ElementSource, groups);
             });
@@ -229,43 +229,18 @@ namespace HaberturkAnakumandaTicker.UI
         /// </summary>
         private void btnSdKjIn_Click(object sender, EventArgs e)
         {
-            RunViz("SD KJ VER", () =>
-                GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopSdKj));
+            RunViz("SD KJ VER", () => _broadcaster.TakeInAsync(MessageType.SD_KJ));
         }
 
         private void btnSdKjOut_Click(object sender, EventArgs e)
         {
-            RunViz("SD KJ AL", () =>
-                GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopOut));
+            RunViz("SD KJ AL", () => _broadcaster.TakeOutAsync(MessageType.SD_KJ));
         }
 
         private void btnSdKjClear_Click(object sender, EventArgs e)
         {
             if (!Ui.Confirm("Son Dakika KJ mesajları silinsin mi?")) return;
             Run("SD KJ temizle", () => _ticker.Clear(SceneConfig.SdKj.ElementSource));
-        }
-
-        private void GoMainLayer(string targetStop)
-        {
-            GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, targetStop);
-        }
-
-        /// <summary>
-        /// Layer director'ını bulunduğu duraktan hedef durağa götürür. Bulunduğu durak director
-        /// zamanından okunur; böylece VER/AL butonları hangi sırayla basılırsa basılsın doğru çalışır.
-        /// </summary>
-        private void GoLayer(string layer, IDictionary<int, string> stopsByTime, string targetStop)
-        {
-            string current = _viz.GetCurrentStop(layer, stopsByTime);
-            if (current == null)
-                throw new VizException(layer + " şu an animasyon halinde ya da bilinmeyen bir durakta. Bir saniye sonra tekrar deneyin.");
-            if (current == targetStop)
-            {
-                AddLog(layer + " zaten '" + targetStop + "' durumunda.");
-                return;
-            }
-            _viz.GotoTrio(layer, current, targetStop);
-            AddLog(layer + ": " + current + " → " + targetStop);
         }
 
         private void btnMainClear_Click(object sender, EventArgs e)
@@ -280,6 +255,8 @@ namespace HaberturkAnakumandaTicker.UI
         {
             try
             {
+                _broadcaster.EnsureLocalForTicker();
+                _broadcaster.EnsureEngine();
                 if (!_ticker.IsConnected) _ticker.Connect();
                 action();
                 AddLog(name + ": tamam");
@@ -292,14 +269,14 @@ namespace HaberturkAnakumandaTicker.UI
             UpdateState();
         }
 
-        private void RunViz(string name, Action action)
+        private async void RunViz(string name, Func<Task> action)
         {
             try
             {
-                if (!_viz.IsConnected) _viz.Connect();
-                action();
+                await action();
                 AddLog(name + ": tamam");
             }
+            catch (OperationCanceledException) { AddLog(name + " beklemesi F12 ile iptal edildi."); }
             catch (Exception ex)
             {
                 AddLog(name + " HATA: " + ex.Message);
@@ -322,12 +299,20 @@ namespace HaberturkAnakumandaTicker.UI
                 lstLog.Items.RemoveAt(lstLog.Items.Count - 1);
         }
 
-        private void UpdateState()
+        internal void SetDatabaseAvailable(bool available)
+        {
+            btnSendMain.Enabled = btnSdTekSend.Enabled = btnBirazdanSend.Enabled =
+                btnSdKjSend.Enabled = btnSdCiftSend.Enabled = available;
+        }
+
+        internal void UpdateState()
         {
             bool connected = _ticker != null && _ticker.IsConnected;
-            lblTickerStatus.Text = connected ? "VizTicker: bağlı" : "VizTicker: bağlı değil";
-            lblTickerStatus.ForeColor = connected ? Color.DarkGreen : SystemColors.ControlText;
-            btnTickerConnect.Enabled = !connected;
+            bool allowed = _viz != null && _viz.IsLocal && !_viz.ReadOnly;
+            if (_viz != null) chkAllowWrite.Text = "Yazma izni (" + _viz.Host + ":" + VizEngineClient.Port + ")";
+            lblTickerStatus.Text = connected ? "VizTicker: bağlı" : allowed ? "VizTicker: bağlı değil" : "VizTicker: devre dışı";
+            lblTickerStatus.ForeColor = connected ? btnMainIn.BackColor : lblLastEvent.ForeColor;
+            btnTickerConnect.Enabled = allowed && !connected;
         }
     }
 }

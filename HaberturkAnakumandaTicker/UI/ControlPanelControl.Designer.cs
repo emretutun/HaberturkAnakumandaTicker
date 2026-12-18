@@ -2,15 +2,8 @@
 {
     partial class ControlPanelControl
     {
-        /// <summary>
-        /// Required designer variable.
-        /// </summary>
         private System.ComponentModel.IContainer components = null;
 
-        /// <summary>
-        /// Clean up any resources being used.
-        /// </summary>
-        /// <param name="disposing">true if managed resources should be disposed; otherwise, false.</param>
         protected override void Dispose(bool disposing)
         {
             if (disposing && (components != null))
@@ -22,624 +15,756 @@
 
         #region Component Designer generated code
 
-        /// <summary>
-        /// Required method for Designer support - do not modify
-        /// the contents of this method with the code editor.
-        /// </summary>
         private void InitializeComponent()
         {
-            this.flpTop = new System.Windows.Forms.FlowLayoutPanel();
-            this.grpConnection = new System.Windows.Forms.GroupBox();
-            this.flpConnection = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlConnection = new System.Windows.Forms.Panel();
             this.btnTickerConnect = new System.Windows.Forms.Button();
             this.lblTickerStatus = new System.Windows.Forms.Label();
             this.chkAllowWrite = new System.Windows.Forms.CheckBox();
-            this.grpMain = new System.Windows.Forms.GroupBox();
-            this.flpMain = new System.Windows.Forms.FlowLayoutPanel();
+            this.chkLegacyTr = new System.Windows.Forms.CheckBox();
+            this.pnlBands = new System.Windows.Forms.Panel();
+            this.lblBandTitle = new System.Windows.Forms.Label();
+            this.tblBands = new System.Windows.Forms.TableLayoutPanel();
+            this.pnlMain = new System.Windows.Forms.Panel();
+            this.lblMain = new System.Windows.Forms.Label();
             this.btnSendMain = new System.Windows.Forms.Button();
             this.btnMainIn = new System.Windows.Forms.Button();
             this.btnMainOut = new System.Windows.Forms.Button();
             this.btnMainClear = new System.Windows.Forms.Button();
-            this.chkLegacyTr = new System.Windows.Forms.CheckBox();
-            this.grpSdTek = new System.Windows.Forms.GroupBox();
-            this.flpSdTek = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlSdTek = new System.Windows.Forms.Panel();
+            this.lblSdTek = new System.Windows.Forms.Label();
             this.btnSdTekSend = new System.Windows.Forms.Button();
             this.btnSdTekIn = new System.Windows.Forms.Button();
             this.btnSdTekOut = new System.Windows.Forms.Button();
             this.btnSdTekClear = new System.Windows.Forms.Button();
-            this.grpBirazdan = new System.Windows.Forms.GroupBox();
-            this.flpBirazdan = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlBirazdan = new System.Windows.Forms.Panel();
+            this.lblBirazdan = new System.Windows.Forms.Label();
             this.btnBirazdanSend = new System.Windows.Forms.Button();
             this.btnBirazdanIn = new System.Windows.Forms.Button();
             this.btnBirazdanOut = new System.Windows.Forms.Button();
             this.btnBirazdanClear = new System.Windows.Forms.Button();
-            this.grpSdCift = new System.Windows.Forms.GroupBox();
-            this.flpSdCift = new System.Windows.Forms.FlowLayoutPanel();
-            this.btnSdCiftSend = new System.Windows.Forms.Button();
-            this.btnSdCiftIn = new System.Windows.Forms.Button();
-            this.btnSdCiftOut = new System.Windows.Forms.Button();
-            this.btnSdCiftClear = new System.Windows.Forms.Button();
-            this.grpSdKj = new System.Windows.Forms.GroupBox();
-            this.flpSdKj = new System.Windows.Forms.FlowLayoutPanel();
+            this.pnlSdKj = new System.Windows.Forms.Panel();
+            this.lblSdKj = new System.Windows.Forms.Label();
             this.btnSdKjSend = new System.Windows.Forms.Button();
             this.btnSdKjIn = new System.Windows.Forms.Button();
             this.btnSdKjOut = new System.Windows.Forms.Button();
             this.btnSdKjClear = new System.Windows.Forms.Button();
-            this.lblLastEvent = new System.Windows.Forms.Label();
+            this.pnlSdCift = new System.Windows.Forms.Panel();
+            this.lblSdCift = new System.Windows.Forms.Label();
+            this.btnSdCiftSend = new System.Windows.Forms.Button();
+            this.btnSdCiftIn = new System.Windows.Forms.Button();
+            this.btnSdCiftOut = new System.Windows.Forms.Button();
+            this.btnSdCiftClear = new System.Windows.Forms.Button();
+            this.pnlLog = new System.Windows.Forms.Panel();
+            this.lblLogTitle = new System.Windows.Forms.Label();
             this.lstLog = new System.Windows.Forms.ListBox();
-            this.flpTop.SuspendLayout();
-            this.grpConnection.SuspendLayout();
-            this.flpConnection.SuspendLayout();
-            this.grpMain.SuspendLayout();
-            this.flpMain.SuspendLayout();
-            this.grpSdTek.SuspendLayout();
-            this.flpSdTek.SuspendLayout();
-            this.grpBirazdan.SuspendLayout();
-            this.flpBirazdan.SuspendLayout();
-            this.grpSdCift.SuspendLayout();
-            this.flpSdCift.SuspendLayout();
-            this.grpSdKj.SuspendLayout();
-            this.flpSdKj.SuspendLayout();
+            this.lblLastEvent = new System.Windows.Forms.Label();
+            this.pnlConnection.SuspendLayout();
+            this.pnlBands.SuspendLayout();
+            this.tblBands.SuspendLayout();
+            this.pnlMain.SuspendLayout();
+            this.pnlSdTek.SuspendLayout();
+            this.pnlBirazdan.SuspendLayout();
+            this.pnlSdKj.SuspendLayout();
+            this.pnlSdCift.SuspendLayout();
+            this.pnlLog.SuspendLayout();
             this.SuspendLayout();
             //
-            // flpTop
+            // pnlConnection
             //
-            this.flpTop.AutoSize = true;
-            this.flpTop.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpTop.Controls.Add(this.grpConnection);
-            this.flpTop.Controls.Add(this.grpMain);
-            this.flpTop.Controls.Add(this.grpSdTek);
-            this.flpTop.Controls.Add(this.grpBirazdan);
-            this.flpTop.Controls.Add(this.grpSdKj);
-            this.flpTop.Controls.Add(this.grpSdCift);
-            this.flpTop.Controls.Add(this.lblLastEvent);
-            this.flpTop.Dock = System.Windows.Forms.DockStyle.Top;
-            this.flpTop.FlowDirection = System.Windows.Forms.FlowDirection.TopDown;
-            this.flpTop.Location = new System.Drawing.Point(0, 0);
-            this.flpTop.Name = "flpTop";
-            this.flpTop.Padding = new System.Windows.Forms.Padding(6);
-            this.flpTop.Size = new System.Drawing.Size(900, 170);
-            this.flpTop.TabIndex = 0;
-            this.flpTop.WrapContents = false;
-            //
-            // grpConnection
-            //
-            this.grpConnection.AutoSize = true;
-            this.grpConnection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpConnection.Controls.Add(this.flpConnection);
-            this.grpConnection.Location = new System.Drawing.Point(9, 9);
-            this.grpConnection.Name = "grpConnection";
-            this.grpConnection.Padding = new System.Windows.Forms.Padding(6);
-            this.grpConnection.Size = new System.Drawing.Size(600, 57);
-            this.grpConnection.TabIndex = 0;
-            this.grpConnection.TabStop = false;
-            this.grpConnection.Text = "Bağlantı";
-            //
-            // flpConnection
-            //
-            this.flpConnection.AutoSize = true;
-            this.flpConnection.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpConnection.Controls.Add(this.btnTickerConnect);
-            this.flpConnection.Controls.Add(this.lblTickerStatus);
-            this.flpConnection.Controls.Add(this.chkAllowWrite);
-            this.flpConnection.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpConnection.Location = new System.Drawing.Point(6, 22);
-            this.flpConnection.Name = "flpConnection";
-            this.flpConnection.Size = new System.Drawing.Size(588, 29);
-            this.flpConnection.TabIndex = 0;
-            this.flpConnection.WrapContents = false;
+            this.pnlConnection.BackColor = System.Drawing.Color.White;
+            this.pnlConnection.Controls.Add(this.btnTickerConnect);
+            this.pnlConnection.Controls.Add(this.lblTickerStatus);
+            this.pnlConnection.Controls.Add(this.chkAllowWrite);
+            this.pnlConnection.Controls.Add(this.chkLegacyTr);
+            this.pnlConnection.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlConnection.Location = new System.Drawing.Point(12, 12);
+            this.pnlConnection.Name = "pnlConnection";
+            this.pnlConnection.Size = new System.Drawing.Size(1196, 62);
+            this.pnlConnection.TabIndex = 0;
             //
             // btnTickerConnect
             //
-            this.btnTickerConnect.AutoSize = true;
-            this.btnTickerConnect.Location = new System.Drawing.Point(3, 3);
+            this.btnTickerConnect.BackColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnTickerConnect.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnTickerConnect.ForeColor = System.Drawing.Color.White;
+            this.btnTickerConnect.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnTickerConnect.FlatAppearance.BorderSize = 0;
+            this.btnTickerConnect.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnTickerConnect.Text = "VizTicker'a bağlan";
+            this.btnTickerConnect.UseVisualStyleBackColor = false;
+            this.btnTickerConnect.Location = new System.Drawing.Point(14, 12);
             this.btnTickerConnect.Name = "btnTickerConnect";
-            this.btnTickerConnect.Size = new System.Drawing.Size(110, 27);
+            this.btnTickerConnect.Size = new System.Drawing.Size(172, 38);
             this.btnTickerConnect.TabIndex = 0;
-            this.btnTickerConnect.Text = "VizTicker Bağlan";
-            this.btnTickerConnect.UseVisualStyleBackColor = true;
             this.btnTickerConnect.Click += new System.EventHandler(this.btnTickerConnect_Click);
             //
             // lblTickerStatus
             //
-            this.lblTickerStatus.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.lblTickerStatus.AutoSize = true;
-            this.lblTickerStatus.Location = new System.Drawing.Point(119, 9);
-            this.lblTickerStatus.Margin = new System.Windows.Forms.Padding(3, 0, 20, 0);
+            this.lblTickerStatus.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.lblTickerStatus.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblTickerStatus.AutoEllipsis = true;
+            this.lblTickerStatus.Text = "VizTicker bağlı değil";
+            this.lblTickerStatus.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblTickerStatus.UseMnemonic = false;
+            this.lblTickerStatus.Location = new System.Drawing.Point(199, 12);
             this.lblTickerStatus.Name = "lblTickerStatus";
-            this.lblTickerStatus.Size = new System.Drawing.Size(65, 15);
+            this.lblTickerStatus.Size = new System.Drawing.Size(201, 38);
             this.lblTickerStatus.TabIndex = 1;
-            this.lblTickerStatus.Text = "Bağlı değil";
             //
             // chkAllowWrite
             //
-            this.chkAllowWrite.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.chkAllowWrite.AutoSize = true;
-            this.chkAllowWrite.Location = new System.Drawing.Point(207, 7);
-            this.chkAllowWrite.Name = "chkAllowWrite";
-            this.chkAllowWrite.Size = new System.Drawing.Size(330, 19);
-            this.chkAllowWrite.TabIndex = 2;
-            this.chkAllowWrite.Text = "Viz\'e komut göndermeye izin ver (sadece 127.0.0.1:6100)";
+            this.chkAllowWrite.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.chkAllowWrite.Text = "Yazma izni (seçili Viz hedefi)";
             this.chkAllowWrite.UseVisualStyleBackColor = true;
+            this.chkAllowWrite.Location = new System.Drawing.Point(410, 12);
+            this.chkAllowWrite.Name = "chkAllowWrite";
+            this.chkAllowWrite.Size = new System.Drawing.Size(303, 38);
+            this.chkAllowWrite.TabIndex = 2;
             this.chkAllowWrite.CheckedChanged += new System.EventHandler(this.chkAllowWrite_CheckedChanged);
             //
-            // grpMain
+            // chkLegacyTr
             //
-            this.grpMain.AutoSize = true;
-            this.grpMain.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpMain.Controls.Add(this.flpMain);
-            this.grpMain.Location = new System.Drawing.Point(9, 72);
-            this.grpMain.Name = "grpMain";
-            this.grpMain.Padding = new System.Windows.Forms.Padding(6);
-            this.grpMain.Size = new System.Drawing.Size(600, 57);
-            this.grpMain.TabIndex = 1;
-            this.grpMain.TabStop = false;
-            this.grpMain.Text = "Ana Ticker";
+            this.chkLegacyTr.Text = "Eski Türkçe dönüşümü";
+            this.chkLegacyTr.UseVisualStyleBackColor = true;
+            this.chkLegacyTr.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.chkLegacyTr.Location = new System.Drawing.Point(951, 12);
+            this.chkLegacyTr.Name = "chkLegacyTr";
+            this.chkLegacyTr.Size = new System.Drawing.Size(231, 38);
+            this.chkLegacyTr.TabIndex = 3;
+            this.chkLegacyTr.CheckedChanged += new System.EventHandler(this.chkLegacyTr_CheckedChanged);
             //
-            // flpMain
+            // pnlBands
             //
-            this.flpMain.AutoSize = true;
-            this.flpMain.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpMain.Controls.Add(this.btnSendMain);
-            this.flpMain.Controls.Add(this.btnMainIn);
-            this.flpMain.Controls.Add(this.btnMainOut);
-            this.flpMain.Controls.Add(this.btnMainClear);
-            this.flpMain.Controls.Add(this.chkLegacyTr);
-            this.flpMain.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpMain.Location = new System.Drawing.Point(6, 22);
-            this.flpMain.Name = "flpMain";
-            this.flpMain.Size = new System.Drawing.Size(588, 29);
-            this.flpMain.TabIndex = 0;
-            this.flpMain.WrapContents = false;
+            this.pnlBands.BackColor = System.Drawing.Color.White;
+            this.pnlBands.Controls.Add(this.tblBands);
+            this.pnlBands.Controls.Add(this.lblBandTitle);
+            this.pnlBands.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Bottom)));
+            this.pnlBands.Location = new System.Drawing.Point(12, 86);
+            this.pnlBands.Name = "pnlBands";
+            this.pnlBands.Size = new System.Drawing.Size(584, 462);
+            this.pnlBands.TabIndex = 1;
+            //
+            // lblBandTitle
+            //
+            this.lblBandTitle.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblBandTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblBandTitle.Padding = new System.Windows.Forms.Padding(12, 0, 0, 0);
+            this.lblBandTitle.AutoEllipsis = true;
+            this.lblBandTitle.Text = "Bant kontrolleri";
+            this.lblBandTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblBandTitle.UseMnemonic = false;
+            this.lblBandTitle.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblBandTitle.Location = new System.Drawing.Point(0, 0);
+            this.lblBandTitle.Name = "lblBandTitle";
+            this.lblBandTitle.Size = new System.Drawing.Size(584, 46);
+            this.lblBandTitle.TabIndex = 0;
+            //
+            // tblBands
+            //
+            this.tblBands.ColumnCount = 1;
+            this.tblBands.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tblBands.Controls.Add(this.pnlMain, 0, 0);
+            this.tblBands.Controls.Add(this.pnlSdTek, 0, 1);
+            this.tblBands.Controls.Add(this.pnlBirazdan, 0, 2);
+            this.tblBands.Controls.Add(this.pnlSdKj, 0, 3);
+            this.tblBands.Controls.Add(this.pnlSdCift, 0, 4);
+            this.tblBands.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.tblBands.RowCount = 5;
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.Location = new System.Drawing.Point(0, 46);
+            this.tblBands.Name = "tblBands";
+            this.tblBands.Size = new System.Drawing.Size(584, 416);
+            this.tblBands.TabIndex = 1;
+            //
+            // pnlMain
+            //
+            this.pnlMain.BackColor = System.Drawing.Color.White;
+            this.pnlMain.Controls.Add(this.lblMain);
+            this.pnlMain.Controls.Add(this.btnSendMain);
+            this.pnlMain.Controls.Add(this.btnMainIn);
+            this.pnlMain.Controls.Add(this.btnMainOut);
+            this.pnlMain.Controls.Add(this.btnMainClear);
+            this.pnlMain.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlMain.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlMain.Location = new System.Drawing.Point(0, 19);
+            this.pnlMain.Name = "pnlMain";
+            this.pnlMain.Size = new System.Drawing.Size(584, 45);
+            this.pnlMain.TabIndex = 0;
+            //
+            // lblMain
+            //
+            this.lblMain.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblMain.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblMain.AutoEllipsis = true;
+            this.lblMain.Text = "Ana bant";
+            this.lblMain.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblMain.UseMnemonic = false;
+            this.lblMain.Location = new System.Drawing.Point(13, 3);
+            this.lblMain.Name = "lblMain";
+            this.lblMain.Size = new System.Drawing.Size(147, 39);
+            this.lblMain.TabIndex = 0;
             //
             // btnSendMain
             //
-            this.btnSendMain.AutoSize = true;
-            this.btnSendMain.Location = new System.Drawing.Point(3, 3);
+            this.btnSendMain.BackColor = System.Drawing.Color.White;
+            this.btnSendMain.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSendMain.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnSendMain.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSendMain.FlatAppearance.BorderSize = 1;
+            this.btnSendMain.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSendMain.Text = "DB’den gönder";
+            this.btnSendMain.UseVisualStyleBackColor = false;
+            this.btnSendMain.Location = new System.Drawing.Point(164, 3);
             this.btnSendMain.Name = "btnSendMain";
-            this.btnSendMain.Size = new System.Drawing.Size(100, 27);
-            this.btnSendMain.TabIndex = 0;
-            this.btnSendMain.Text = "DB\'den Gönder";
-            this.btnSendMain.UseVisualStyleBackColor = true;
+            this.btnSendMain.Size = new System.Drawing.Size(139, 39);
+            this.btnSendMain.TabIndex = 1;
             this.btnSendMain.Click += new System.EventHandler(this.btnSendMain_Click);
             //
             // btnMainIn
             //
-            this.btnMainIn.AutoSize = true;
-            this.btnMainIn.Location = new System.Drawing.Point(109, 3);
+            this.btnMainIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
+            this.btnMainIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnMainIn.ForeColor = System.Drawing.Color.White;
+            this.btnMainIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnMainIn.FlatAppearance.BorderSize = 0;
+            this.btnMainIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnMainIn.Text = "VER";
+            this.btnMainIn.UseVisualStyleBackColor = false;
+            this.btnMainIn.Location = new System.Drawing.Point(312, 3);
             this.btnMainIn.Name = "btnMainIn";
-            this.btnMainIn.Size = new System.Drawing.Size(80, 27);
-            this.btnMainIn.TabIndex = 1;
-            this.btnMainIn.Text = "Ticker VER";
-            this.btnMainIn.UseVisualStyleBackColor = true;
+            this.btnMainIn.Size = new System.Drawing.Size(70, 39);
+            this.btnMainIn.TabIndex = 2;
             this.btnMainIn.Click += new System.EventHandler(this.btnMainIn_Click);
             //
             // btnMainOut
             //
-            this.btnMainOut.AutoSize = true;
-            this.btnMainOut.Location = new System.Drawing.Point(195, 3);
+            this.btnMainOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
+            this.btnMainOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnMainOut.ForeColor = System.Drawing.Color.White;
+            this.btnMainOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnMainOut.FlatAppearance.BorderSize = 0;
+            this.btnMainOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnMainOut.Text = "AL";
+            this.btnMainOut.UseVisualStyleBackColor = false;
+            this.btnMainOut.Location = new System.Drawing.Point(390, 3);
             this.btnMainOut.Name = "btnMainOut";
-            this.btnMainOut.Size = new System.Drawing.Size(80, 27);
-            this.btnMainOut.TabIndex = 2;
-            this.btnMainOut.Text = "Ticker AL";
-            this.btnMainOut.UseVisualStyleBackColor = true;
+            this.btnMainOut.Size = new System.Drawing.Size(70, 39);
+            this.btnMainOut.TabIndex = 3;
             this.btnMainOut.Click += new System.EventHandler(this.btnMainOut_Click);
             //
             // btnMainClear
             //
-            this.btnMainClear.AutoSize = true;
-            this.btnMainClear.Location = new System.Drawing.Point(281, 3);
-            this.btnMainClear.Name = "btnMainClear";
-            this.btnMainClear.Size = new System.Drawing.Size(75, 27);
-            this.btnMainClear.TabIndex = 3;
+            this.btnMainClear.BackColor = System.Drawing.Color.White;
+            this.btnMainClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnMainClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.btnMainClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnMainClear.FlatAppearance.BorderSize = 1;
+            this.btnMainClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnMainClear.Text = "Temizle";
-            this.btnMainClear.UseVisualStyleBackColor = true;
+            this.btnMainClear.UseVisualStyleBackColor = false;
+            this.btnMainClear.Location = new System.Drawing.Point(469, 3);
+            this.btnMainClear.Name = "btnMainClear";
+            this.btnMainClear.Size = new System.Drawing.Size(101, 39);
+            this.btnMainClear.TabIndex = 4;
             this.btnMainClear.Click += new System.EventHandler(this.btnMainClear_Click);
             //
-            // chkLegacyTr
+            // pnlSdTek
             //
-            this.chkLegacyTr.Anchor = System.Windows.Forms.AnchorStyles.Left;
-            this.chkLegacyTr.AutoSize = true;
-            this.chkLegacyTr.Location = new System.Drawing.Point(379, 7);
-            this.chkLegacyTr.Margin = new System.Windows.Forms.Padding(20, 3, 3, 3);
-            this.chkLegacyTr.Name = "chkLegacyTr";
-            this.chkLegacyTr.Size = new System.Drawing.Size(170, 19);
-            this.chkLegacyTr.TabIndex = 4;
-            this.chkLegacyTr.Text = "Eski Türkçe dönüşümü";
-            this.chkLegacyTr.UseVisualStyleBackColor = true;
-            this.chkLegacyTr.CheckedChanged += new System.EventHandler(this.chkLegacyTr_CheckedChanged);
+            this.pnlSdTek.BackColor = System.Drawing.Color.White;
+            this.pnlSdTek.Controls.Add(this.lblSdTek);
+            this.pnlSdTek.Controls.Add(this.btnSdTekSend);
+            this.pnlSdTek.Controls.Add(this.btnSdTekIn);
+            this.pnlSdTek.Controls.Add(this.btnSdTekOut);
+            this.pnlSdTek.Controls.Add(this.btnSdTekClear);
+            this.pnlSdTek.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlSdTek.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlSdTek.Location = new System.Drawing.Point(0, 102);
+            this.pnlSdTek.Name = "pnlSdTek";
+            this.pnlSdTek.Size = new System.Drawing.Size(584, 45);
+            this.pnlSdTek.TabIndex = 1;
             //
-            // grpSdTek
+            // lblSdTek
             //
-            this.grpSdTek.AutoSize = true;
-            this.grpSdTek.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpSdTek.Controls.Add(this.flpSdTek);
-            this.grpSdTek.Location = new System.Drawing.Point(9, 135);
-            this.grpSdTek.Name = "grpSdTek";
-            this.grpSdTek.Padding = new System.Windows.Forms.Padding(6);
-            this.grpSdTek.Size = new System.Drawing.Size(400, 57);
-            this.grpSdTek.TabIndex = 3;
-            this.grpSdTek.TabStop = false;
-            this.grpSdTek.Text = "Son Dakika Tek";
-            //
-            // flpSdTek
-            //
-            this.flpSdTek.AutoSize = true;
-            this.flpSdTek.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpSdTek.Controls.Add(this.btnSdTekSend);
-            this.flpSdTek.Controls.Add(this.btnSdTekIn);
-            this.flpSdTek.Controls.Add(this.btnSdTekOut);
-            this.flpSdTek.Controls.Add(this.btnSdTekClear);
-            this.flpSdTek.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpSdTek.Location = new System.Drawing.Point(6, 22);
-            this.flpSdTek.Name = "flpSdTek";
-            this.flpSdTek.Size = new System.Drawing.Size(388, 29);
-            this.flpSdTek.TabIndex = 0;
-            this.flpSdTek.WrapContents = false;
+            this.lblSdTek.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblSdTek.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblSdTek.AutoEllipsis = true;
+            this.lblSdTek.Text = "Son dakika tek";
+            this.lblSdTek.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblSdTek.UseMnemonic = false;
+            this.lblSdTek.Location = new System.Drawing.Point(13, 3);
+            this.lblSdTek.Name = "lblSdTek";
+            this.lblSdTek.Size = new System.Drawing.Size(147, 39);
+            this.lblSdTek.TabIndex = 0;
             //
             // btnSdTekSend
             //
-            this.btnSdTekSend.AutoSize = true;
-            this.btnSdTekSend.Location = new System.Drawing.Point(3, 3);
+            this.btnSdTekSend.BackColor = System.Drawing.Color.White;
+            this.btnSdTekSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdTekSend.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnSdTekSend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdTekSend.FlatAppearance.BorderSize = 1;
+            this.btnSdTekSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdTekSend.Text = "DB’den gönder";
+            this.btnSdTekSend.UseVisualStyleBackColor = false;
+            this.btnSdTekSend.Location = new System.Drawing.Point(164, 3);
             this.btnSdTekSend.Name = "btnSdTekSend";
-            this.btnSdTekSend.Size = new System.Drawing.Size(100, 27);
-            this.btnSdTekSend.TabIndex = 0;
-            this.btnSdTekSend.Text = "DB\'den Gönder";
-            this.btnSdTekSend.UseVisualStyleBackColor = true;
+            this.btnSdTekSend.Size = new System.Drawing.Size(139, 39);
+            this.btnSdTekSend.TabIndex = 1;
             this.btnSdTekSend.Click += new System.EventHandler(this.btnSdTekSend_Click);
             //
             // btnSdTekIn
             //
-            this.btnSdTekIn.AutoSize = true;
-            this.btnSdTekIn.Location = new System.Drawing.Point(109, 3);
+            this.btnSdTekIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
+            this.btnSdTekIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdTekIn.ForeColor = System.Drawing.Color.White;
+            this.btnSdTekIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdTekIn.FlatAppearance.BorderSize = 0;
+            this.btnSdTekIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdTekIn.Text = "VER";
+            this.btnSdTekIn.UseVisualStyleBackColor = false;
+            this.btnSdTekIn.Location = new System.Drawing.Point(312, 3);
             this.btnSdTekIn.Name = "btnSdTekIn";
-            this.btnSdTekIn.Size = new System.Drawing.Size(85, 27);
-            this.btnSdTekIn.TabIndex = 1;
-            this.btnSdTekIn.Text = "SD Tek VER";
-            this.btnSdTekIn.UseVisualStyleBackColor = true;
+            this.btnSdTekIn.Size = new System.Drawing.Size(70, 39);
+            this.btnSdTekIn.TabIndex = 2;
             this.btnSdTekIn.Click += new System.EventHandler(this.btnSdTekIn_Click);
             //
             // btnSdTekOut
             //
-            this.btnSdTekOut.AutoSize = true;
-            this.btnSdTekOut.Location = new System.Drawing.Point(200, 3);
+            this.btnSdTekOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
+            this.btnSdTekOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdTekOut.ForeColor = System.Drawing.Color.White;
+            this.btnSdTekOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdTekOut.FlatAppearance.BorderSize = 0;
+            this.btnSdTekOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdTekOut.Text = "AL";
+            this.btnSdTekOut.UseVisualStyleBackColor = false;
+            this.btnSdTekOut.Location = new System.Drawing.Point(390, 3);
             this.btnSdTekOut.Name = "btnSdTekOut";
-            this.btnSdTekOut.Size = new System.Drawing.Size(85, 27);
-            this.btnSdTekOut.TabIndex = 2;
-            this.btnSdTekOut.Text = "SD Tek AL";
-            this.btnSdTekOut.UseVisualStyleBackColor = true;
+            this.btnSdTekOut.Size = new System.Drawing.Size(70, 39);
+            this.btnSdTekOut.TabIndex = 3;
             this.btnSdTekOut.Click += new System.EventHandler(this.btnSdTekOut_Click);
             //
             // btnSdTekClear
             //
-            this.btnSdTekClear.AutoSize = true;
-            this.btnSdTekClear.Location = new System.Drawing.Point(291, 3);
-            this.btnSdTekClear.Name = "btnSdTekClear";
-            this.btnSdTekClear.Size = new System.Drawing.Size(75, 27);
-            this.btnSdTekClear.TabIndex = 3;
+            this.btnSdTekClear.BackColor = System.Drawing.Color.White;
+            this.btnSdTekClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdTekClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.btnSdTekClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdTekClear.FlatAppearance.BorderSize = 1;
+            this.btnSdTekClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSdTekClear.Text = "Temizle";
-            this.btnSdTekClear.UseVisualStyleBackColor = true;
+            this.btnSdTekClear.UseVisualStyleBackColor = false;
+            this.btnSdTekClear.Location = new System.Drawing.Point(469, 3);
+            this.btnSdTekClear.Name = "btnSdTekClear";
+            this.btnSdTekClear.Size = new System.Drawing.Size(101, 39);
+            this.btnSdTekClear.TabIndex = 4;
             this.btnSdTekClear.Click += new System.EventHandler(this.btnSdTekClear_Click);
             //
-            // grpBirazdan
+            // pnlBirazdan
             //
-            this.grpBirazdan.AutoSize = true;
-            this.grpBirazdan.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpBirazdan.Controls.Add(this.flpBirazdan);
-            this.grpBirazdan.Location = new System.Drawing.Point(9, 198);
-            this.grpBirazdan.Name = "grpBirazdan";
-            this.grpBirazdan.Padding = new System.Windows.Forms.Padding(6);
-            this.grpBirazdan.Size = new System.Drawing.Size(400, 57);
-            this.grpBirazdan.TabIndex = 4;
-            this.grpBirazdan.TabStop = false;
-            this.grpBirazdan.Text = "Birazdan";
+            this.pnlBirazdan.BackColor = System.Drawing.Color.White;
+            this.pnlBirazdan.Controls.Add(this.lblBirazdan);
+            this.pnlBirazdan.Controls.Add(this.btnBirazdanSend);
+            this.pnlBirazdan.Controls.Add(this.btnBirazdanIn);
+            this.pnlBirazdan.Controls.Add(this.btnBirazdanOut);
+            this.pnlBirazdan.Controls.Add(this.btnBirazdanClear);
+            this.pnlBirazdan.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlBirazdan.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlBirazdan.Location = new System.Drawing.Point(0, 185);
+            this.pnlBirazdan.Name = "pnlBirazdan";
+            this.pnlBirazdan.Size = new System.Drawing.Size(584, 45);
+            this.pnlBirazdan.TabIndex = 2;
             //
-            // flpBirazdan
+            // lblBirazdan
             //
-            this.flpBirazdan.AutoSize = true;
-            this.flpBirazdan.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpBirazdan.Controls.Add(this.btnBirazdanSend);
-            this.flpBirazdan.Controls.Add(this.btnBirazdanIn);
-            this.flpBirazdan.Controls.Add(this.btnBirazdanOut);
-            this.flpBirazdan.Controls.Add(this.btnBirazdanClear);
-            this.flpBirazdan.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpBirazdan.Location = new System.Drawing.Point(6, 22);
-            this.flpBirazdan.Name = "flpBirazdan";
-            this.flpBirazdan.Size = new System.Drawing.Size(388, 29);
-            this.flpBirazdan.TabIndex = 0;
-            this.flpBirazdan.WrapContents = false;
+            this.lblBirazdan.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblBirazdan.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblBirazdan.AutoEllipsis = true;
+            this.lblBirazdan.Text = "Birazdan";
+            this.lblBirazdan.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblBirazdan.UseMnemonic = false;
+            this.lblBirazdan.Location = new System.Drawing.Point(13, 3);
+            this.lblBirazdan.Name = "lblBirazdan";
+            this.lblBirazdan.Size = new System.Drawing.Size(147, 39);
+            this.lblBirazdan.TabIndex = 0;
             //
             // btnBirazdanSend
             //
-            this.btnBirazdanSend.AutoSize = true;
-            this.btnBirazdanSend.Location = new System.Drawing.Point(3, 3);
+            this.btnBirazdanSend.BackColor = System.Drawing.Color.White;
+            this.btnBirazdanSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnBirazdanSend.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnBirazdanSend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnBirazdanSend.FlatAppearance.BorderSize = 1;
+            this.btnBirazdanSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBirazdanSend.Text = "DB’den gönder";
+            this.btnBirazdanSend.UseVisualStyleBackColor = false;
+            this.btnBirazdanSend.Location = new System.Drawing.Point(164, 3);
             this.btnBirazdanSend.Name = "btnBirazdanSend";
-            this.btnBirazdanSend.Size = new System.Drawing.Size(100, 27);
-            this.btnBirazdanSend.TabIndex = 0;
-            this.btnBirazdanSend.Text = "DB\'den Gönder";
-            this.btnBirazdanSend.UseVisualStyleBackColor = true;
+            this.btnBirazdanSend.Size = new System.Drawing.Size(139, 39);
+            this.btnBirazdanSend.TabIndex = 1;
             this.btnBirazdanSend.Click += new System.EventHandler(this.btnBirazdanSend_Click);
             //
             // btnBirazdanIn
             //
-            this.btnBirazdanIn.AutoSize = true;
-            this.btnBirazdanIn.Location = new System.Drawing.Point(109, 3);
+            this.btnBirazdanIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
+            this.btnBirazdanIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnBirazdanIn.ForeColor = System.Drawing.Color.White;
+            this.btnBirazdanIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnBirazdanIn.FlatAppearance.BorderSize = 0;
+            this.btnBirazdanIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBirazdanIn.Text = "VER";
+            this.btnBirazdanIn.UseVisualStyleBackColor = false;
+            this.btnBirazdanIn.Location = new System.Drawing.Point(312, 3);
             this.btnBirazdanIn.Name = "btnBirazdanIn";
-            this.btnBirazdanIn.Size = new System.Drawing.Size(95, 27);
-            this.btnBirazdanIn.TabIndex = 1;
-            this.btnBirazdanIn.Text = "Birazdan VER";
-            this.btnBirazdanIn.UseVisualStyleBackColor = true;
+            this.btnBirazdanIn.Size = new System.Drawing.Size(70, 39);
+            this.btnBirazdanIn.TabIndex = 2;
             this.btnBirazdanIn.Click += new System.EventHandler(this.btnBirazdanIn_Click);
             //
             // btnBirazdanOut
             //
-            this.btnBirazdanOut.AutoSize = true;
-            this.btnBirazdanOut.Location = new System.Drawing.Point(210, 3);
+            this.btnBirazdanOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
+            this.btnBirazdanOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnBirazdanOut.ForeColor = System.Drawing.Color.White;
+            this.btnBirazdanOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnBirazdanOut.FlatAppearance.BorderSize = 0;
+            this.btnBirazdanOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnBirazdanOut.Text = "AL";
+            this.btnBirazdanOut.UseVisualStyleBackColor = false;
+            this.btnBirazdanOut.Location = new System.Drawing.Point(390, 3);
             this.btnBirazdanOut.Name = "btnBirazdanOut";
-            this.btnBirazdanOut.Size = new System.Drawing.Size(95, 27);
-            this.btnBirazdanOut.TabIndex = 2;
-            this.btnBirazdanOut.Text = "Birazdan AL";
-            this.btnBirazdanOut.UseVisualStyleBackColor = true;
+            this.btnBirazdanOut.Size = new System.Drawing.Size(70, 39);
+            this.btnBirazdanOut.TabIndex = 3;
             this.btnBirazdanOut.Click += new System.EventHandler(this.btnBirazdanOut_Click);
             //
             // btnBirazdanClear
             //
-            this.btnBirazdanClear.AutoSize = true;
-            this.btnBirazdanClear.Location = new System.Drawing.Point(311, 3);
-            this.btnBirazdanClear.Name = "btnBirazdanClear";
-            this.btnBirazdanClear.Size = new System.Drawing.Size(75, 27);
-            this.btnBirazdanClear.TabIndex = 3;
+            this.btnBirazdanClear.BackColor = System.Drawing.Color.White;
+            this.btnBirazdanClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnBirazdanClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.btnBirazdanClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnBirazdanClear.FlatAppearance.BorderSize = 1;
+            this.btnBirazdanClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnBirazdanClear.Text = "Temizle";
-            this.btnBirazdanClear.UseVisualStyleBackColor = true;
+            this.btnBirazdanClear.UseVisualStyleBackColor = false;
+            this.btnBirazdanClear.Location = new System.Drawing.Point(469, 3);
+            this.btnBirazdanClear.Name = "btnBirazdanClear";
+            this.btnBirazdanClear.Size = new System.Drawing.Size(101, 39);
+            this.btnBirazdanClear.TabIndex = 4;
             this.btnBirazdanClear.Click += new System.EventHandler(this.btnBirazdanClear_Click);
             //
-            // grpSdCift
+            // pnlSdKj
             //
-            this.grpSdCift.AutoSize = true;
-            this.grpSdCift.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpSdCift.Controls.Add(this.flpSdCift);
-            this.grpSdCift.Location = new System.Drawing.Point(9, 324);
-            this.grpSdCift.Name = "grpSdCift";
-            this.grpSdCift.Padding = new System.Windows.Forms.Padding(6);
-            this.grpSdCift.Size = new System.Drawing.Size(400, 57);
-            this.grpSdCift.TabIndex = 6;
-            this.grpSdCift.TabStop = false;
-            this.grpSdCift.Text = "Son Dakika Çift (büyük)";
+            this.pnlSdKj.BackColor = System.Drawing.Color.White;
+            this.pnlSdKj.Controls.Add(this.lblSdKj);
+            this.pnlSdKj.Controls.Add(this.btnSdKjSend);
+            this.pnlSdKj.Controls.Add(this.btnSdKjIn);
+            this.pnlSdKj.Controls.Add(this.btnSdKjOut);
+            this.pnlSdKj.Controls.Add(this.btnSdKjClear);
+            this.pnlSdKj.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlSdKj.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlSdKj.Location = new System.Drawing.Point(0, 268);
+            this.pnlSdKj.Name = "pnlSdKj";
+            this.pnlSdKj.Size = new System.Drawing.Size(584, 45);
+            this.pnlSdKj.TabIndex = 3;
             //
-            // flpSdCift
+            // lblSdKj
             //
-            this.flpSdCift.AutoSize = true;
-            this.flpSdCift.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpSdCift.Controls.Add(this.btnSdCiftSend);
-            this.flpSdCift.Controls.Add(this.btnSdCiftIn);
-            this.flpSdCift.Controls.Add(this.btnSdCiftOut);
-            this.flpSdCift.Controls.Add(this.btnSdCiftClear);
-            this.flpSdCift.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpSdCift.Location = new System.Drawing.Point(6, 22);
-            this.flpSdCift.Name = "flpSdCift";
-            this.flpSdCift.Size = new System.Drawing.Size(388, 29);
-            this.flpSdCift.TabIndex = 0;
-            this.flpSdCift.WrapContents = false;
-            //
-            // btnSdCiftSend
-            //
-            this.btnSdCiftSend.AutoSize = true;
-            this.btnSdCiftSend.Location = new System.Drawing.Point(3, 3);
-            this.btnSdCiftSend.Name = "btnSdCiftSend";
-            this.btnSdCiftSend.Size = new System.Drawing.Size(100, 27);
-            this.btnSdCiftSend.TabIndex = 0;
-            this.btnSdCiftSend.Text = "DB\'den Gönder";
-            this.btnSdCiftSend.UseVisualStyleBackColor = true;
-            this.btnSdCiftSend.Click += new System.EventHandler(this.btnSdCiftSend_Click);
-            //
-            // btnSdCiftIn
-            //
-            this.btnSdCiftIn.AutoSize = true;
-            this.btnSdCiftIn.Location = new System.Drawing.Point(109, 3);
-            this.btnSdCiftIn.Name = "btnSdCiftIn";
-            this.btnSdCiftIn.Size = new System.Drawing.Size(85, 27);
-            this.btnSdCiftIn.TabIndex = 1;
-            this.btnSdCiftIn.Text = "SD Çift VER";
-            this.btnSdCiftIn.UseVisualStyleBackColor = true;
-            this.btnSdCiftIn.Click += new System.EventHandler(this.btnSdCiftIn_Click);
-            //
-            // btnSdCiftOut
-            //
-            this.btnSdCiftOut.AutoSize = true;
-            this.btnSdCiftOut.Location = new System.Drawing.Point(200, 3);
-            this.btnSdCiftOut.Name = "btnSdCiftOut";
-            this.btnSdCiftOut.Size = new System.Drawing.Size(85, 27);
-            this.btnSdCiftOut.TabIndex = 2;
-            this.btnSdCiftOut.Text = "SD Çift AL";
-            this.btnSdCiftOut.UseVisualStyleBackColor = true;
-            this.btnSdCiftOut.Click += new System.EventHandler(this.btnSdCiftOut_Click);
-            //
-            // btnSdCiftClear
-            //
-            this.btnSdCiftClear.AutoSize = true;
-            this.btnSdCiftClear.Location = new System.Drawing.Point(291, 3);
-            this.btnSdCiftClear.Name = "btnSdCiftClear";
-            this.btnSdCiftClear.Size = new System.Drawing.Size(75, 27);
-            this.btnSdCiftClear.TabIndex = 3;
-            this.btnSdCiftClear.Text = "Temizle";
-            this.btnSdCiftClear.UseVisualStyleBackColor = true;
-            this.btnSdCiftClear.Click += new System.EventHandler(this.btnSdCiftClear_Click);
-            //
-            // grpSdKj
-            //
-            this.grpSdKj.AutoSize = true;
-            this.grpSdKj.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.grpSdKj.Controls.Add(this.flpSdKj);
-            this.grpSdKj.Location = new System.Drawing.Point(9, 261);
-            this.grpSdKj.Name = "grpSdKj";
-            this.grpSdKj.Padding = new System.Windows.Forms.Padding(6);
-            this.grpSdKj.Size = new System.Drawing.Size(400, 57);
-            this.grpSdKj.TabIndex = 5;
-            this.grpSdKj.TabStop = false;
-            this.grpSdKj.Text = "Son Dakika KJ (kırmızı iki satır)";
-            //
-            // flpSdKj
-            //
-            this.flpSdKj.AutoSize = true;
-            this.flpSdKj.AutoSizeMode = System.Windows.Forms.AutoSizeMode.GrowAndShrink;
-            this.flpSdKj.Controls.Add(this.btnSdKjSend);
-            this.flpSdKj.Controls.Add(this.btnSdKjIn);
-            this.flpSdKj.Controls.Add(this.btnSdKjOut);
-            this.flpSdKj.Controls.Add(this.btnSdKjClear);
-            this.flpSdKj.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.flpSdKj.Location = new System.Drawing.Point(6, 22);
-            this.flpSdKj.Name = "flpSdKj";
-            this.flpSdKj.Size = new System.Drawing.Size(388, 29);
-            this.flpSdKj.TabIndex = 0;
-            this.flpSdKj.WrapContents = false;
+            this.lblSdKj.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblSdKj.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblSdKj.AutoEllipsis = true;
+            this.lblSdKj.Text = "Son dakika KJ";
+            this.lblSdKj.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblSdKj.UseMnemonic = false;
+            this.lblSdKj.Location = new System.Drawing.Point(13, 3);
+            this.lblSdKj.Name = "lblSdKj";
+            this.lblSdKj.Size = new System.Drawing.Size(147, 39);
+            this.lblSdKj.TabIndex = 0;
             //
             // btnSdKjSend
             //
-            this.btnSdKjSend.AutoSize = true;
-            this.btnSdKjSend.Location = new System.Drawing.Point(3, 3);
+            this.btnSdKjSend.BackColor = System.Drawing.Color.White;
+            this.btnSdKjSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdKjSend.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnSdKjSend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdKjSend.FlatAppearance.BorderSize = 1;
+            this.btnSdKjSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdKjSend.Text = "DB’den gönder";
+            this.btnSdKjSend.UseVisualStyleBackColor = false;
+            this.btnSdKjSend.Location = new System.Drawing.Point(164, 3);
             this.btnSdKjSend.Name = "btnSdKjSend";
-            this.btnSdKjSend.Size = new System.Drawing.Size(100, 27);
-            this.btnSdKjSend.TabIndex = 0;
-            this.btnSdKjSend.Text = "DB\'den Gönder";
-            this.btnSdKjSend.UseVisualStyleBackColor = true;
+            this.btnSdKjSend.Size = new System.Drawing.Size(139, 39);
+            this.btnSdKjSend.TabIndex = 1;
             this.btnSdKjSend.Click += new System.EventHandler(this.btnSdKjSend_Click);
             //
             // btnSdKjIn
             //
-            this.btnSdKjIn.AutoSize = true;
-            this.btnSdKjIn.Location = new System.Drawing.Point(109, 3);
+            this.btnSdKjIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
+            this.btnSdKjIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdKjIn.ForeColor = System.Drawing.Color.White;
+            this.btnSdKjIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdKjIn.FlatAppearance.BorderSize = 0;
+            this.btnSdKjIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdKjIn.Text = "VER";
+            this.btnSdKjIn.UseVisualStyleBackColor = false;
+            this.btnSdKjIn.Location = new System.Drawing.Point(312, 3);
             this.btnSdKjIn.Name = "btnSdKjIn";
-            this.btnSdKjIn.Size = new System.Drawing.Size(85, 27);
-            this.btnSdKjIn.TabIndex = 1;
-            this.btnSdKjIn.Text = "SD KJ VER";
-            this.btnSdKjIn.UseVisualStyleBackColor = true;
+            this.btnSdKjIn.Size = new System.Drawing.Size(70, 39);
+            this.btnSdKjIn.TabIndex = 2;
             this.btnSdKjIn.Click += new System.EventHandler(this.btnSdKjIn_Click);
             //
             // btnSdKjOut
             //
-            this.btnSdKjOut.AutoSize = true;
-            this.btnSdKjOut.Location = new System.Drawing.Point(200, 3);
+            this.btnSdKjOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
+            this.btnSdKjOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdKjOut.ForeColor = System.Drawing.Color.White;
+            this.btnSdKjOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdKjOut.FlatAppearance.BorderSize = 0;
+            this.btnSdKjOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdKjOut.Text = "AL";
+            this.btnSdKjOut.UseVisualStyleBackColor = false;
+            this.btnSdKjOut.Location = new System.Drawing.Point(390, 3);
             this.btnSdKjOut.Name = "btnSdKjOut";
-            this.btnSdKjOut.Size = new System.Drawing.Size(85, 27);
-            this.btnSdKjOut.TabIndex = 2;
-            this.btnSdKjOut.Text = "SD KJ AL";
-            this.btnSdKjOut.UseVisualStyleBackColor = true;
+            this.btnSdKjOut.Size = new System.Drawing.Size(70, 39);
+            this.btnSdKjOut.TabIndex = 3;
             this.btnSdKjOut.Click += new System.EventHandler(this.btnSdKjOut_Click);
             //
             // btnSdKjClear
             //
-            this.btnSdKjClear.AutoSize = true;
-            this.btnSdKjClear.Location = new System.Drawing.Point(291, 3);
-            this.btnSdKjClear.Name = "btnSdKjClear";
-            this.btnSdKjClear.Size = new System.Drawing.Size(75, 27);
-            this.btnSdKjClear.TabIndex = 3;
+            this.btnSdKjClear.BackColor = System.Drawing.Color.White;
+            this.btnSdKjClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdKjClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.btnSdKjClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdKjClear.FlatAppearance.BorderSize = 1;
+            this.btnSdKjClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
             this.btnSdKjClear.Text = "Temizle";
-            this.btnSdKjClear.UseVisualStyleBackColor = true;
+            this.btnSdKjClear.UseVisualStyleBackColor = false;
+            this.btnSdKjClear.Location = new System.Drawing.Point(469, 3);
+            this.btnSdKjClear.Name = "btnSdKjClear";
+            this.btnSdKjClear.Size = new System.Drawing.Size(101, 39);
+            this.btnSdKjClear.TabIndex = 4;
             this.btnSdKjClear.Click += new System.EventHandler(this.btnSdKjClear_Click);
             //
-            // lblLastEvent
+            // pnlSdCift
             //
-            this.lblLastEvent.AutoSize = true;
-            this.lblLastEvent.ForeColor = System.Drawing.Color.DimGray;
-            this.lblLastEvent.Location = new System.Drawing.Point(9, 138);
-            this.lblLastEvent.Margin = new System.Windows.Forms.Padding(3, 6, 3, 3);
-            this.lblLastEvent.Name = "lblLastEvent";
-            this.lblLastEvent.Size = new System.Drawing.Size(120, 15);
-            this.lblLastEvent.TabIndex = 2;
-            this.lblLastEvent.Text = "Son ticker olayı: -";
+            this.pnlSdCift.BackColor = System.Drawing.Color.White;
+            this.pnlSdCift.Controls.Add(this.lblSdCift);
+            this.pnlSdCift.Controls.Add(this.btnSdCiftSend);
+            this.pnlSdCift.Controls.Add(this.btnSdCiftIn);
+            this.pnlSdCift.Controls.Add(this.btnSdCiftOut);
+            this.pnlSdCift.Controls.Add(this.btnSdCiftClear);
+            this.pnlSdCift.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
+            this.pnlSdCift.Margin = new System.Windows.Forms.Padding(0);
+            this.pnlSdCift.Location = new System.Drawing.Point(0, 351);
+            this.pnlSdCift.Name = "pnlSdCift";
+            this.pnlSdCift.Size = new System.Drawing.Size(584, 45);
+            this.pnlSdCift.TabIndex = 4;
+            //
+            // lblSdCift
+            //
+            this.lblSdCift.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblSdCift.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblSdCift.AutoEllipsis = true;
+            this.lblSdCift.Text = "Son dakika çift";
+            this.lblSdCift.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblSdCift.UseMnemonic = false;
+            this.lblSdCift.Location = new System.Drawing.Point(13, 3);
+            this.lblSdCift.Name = "lblSdCift";
+            this.lblSdCift.Size = new System.Drawing.Size(147, 39);
+            this.lblSdCift.TabIndex = 0;
+            //
+            // btnSdCiftSend
+            //
+            this.btnSdCiftSend.BackColor = System.Drawing.Color.White;
+            this.btnSdCiftSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdCiftSend.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
+            this.btnSdCiftSend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdCiftSend.FlatAppearance.BorderSize = 1;
+            this.btnSdCiftSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdCiftSend.Text = "DB’den gönder";
+            this.btnSdCiftSend.UseVisualStyleBackColor = false;
+            this.btnSdCiftSend.Location = new System.Drawing.Point(164, 3);
+            this.btnSdCiftSend.Name = "btnSdCiftSend";
+            this.btnSdCiftSend.Size = new System.Drawing.Size(139, 39);
+            this.btnSdCiftSend.TabIndex = 1;
+            this.btnSdCiftSend.Click += new System.EventHandler(this.btnSdCiftSend_Click);
+            //
+            // btnSdCiftIn
+            //
+            this.btnSdCiftIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
+            this.btnSdCiftIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdCiftIn.ForeColor = System.Drawing.Color.White;
+            this.btnSdCiftIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdCiftIn.FlatAppearance.BorderSize = 0;
+            this.btnSdCiftIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdCiftIn.Text = "VER";
+            this.btnSdCiftIn.UseVisualStyleBackColor = false;
+            this.btnSdCiftIn.Location = new System.Drawing.Point(312, 3);
+            this.btnSdCiftIn.Name = "btnSdCiftIn";
+            this.btnSdCiftIn.Size = new System.Drawing.Size(70, 39);
+            this.btnSdCiftIn.TabIndex = 2;
+            this.btnSdCiftIn.Click += new System.EventHandler(this.btnSdCiftIn_Click);
+            //
+            // btnSdCiftOut
+            //
+            this.btnSdCiftOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
+            this.btnSdCiftOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdCiftOut.ForeColor = System.Drawing.Color.White;
+            this.btnSdCiftOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdCiftOut.FlatAppearance.BorderSize = 0;
+            this.btnSdCiftOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdCiftOut.Text = "AL";
+            this.btnSdCiftOut.UseVisualStyleBackColor = false;
+            this.btnSdCiftOut.Location = new System.Drawing.Point(390, 3);
+            this.btnSdCiftOut.Name = "btnSdCiftOut";
+            this.btnSdCiftOut.Size = new System.Drawing.Size(70, 39);
+            this.btnSdCiftOut.TabIndex = 3;
+            this.btnSdCiftOut.Click += new System.EventHandler(this.btnSdCiftOut_Click);
+            //
+            // btnSdCiftClear
+            //
+            this.btnSdCiftClear.BackColor = System.Drawing.Color.White;
+            this.btnSdCiftClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.btnSdCiftClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.btnSdCiftClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
+            this.btnSdCiftClear.FlatAppearance.BorderSize = 1;
+            this.btnSdCiftClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
+            this.btnSdCiftClear.Text = "Temizle";
+            this.btnSdCiftClear.UseVisualStyleBackColor = false;
+            this.btnSdCiftClear.Location = new System.Drawing.Point(469, 3);
+            this.btnSdCiftClear.Name = "btnSdCiftClear";
+            this.btnSdCiftClear.Size = new System.Drawing.Size(101, 39);
+            this.btnSdCiftClear.TabIndex = 4;
+            this.btnSdCiftClear.Click += new System.EventHandler(this.btnSdCiftClear_Click);
+            //
+            // pnlLog
+            //
+            this.pnlLog.BackColor = System.Drawing.Color.White;
+            this.pnlLog.Padding = new System.Windows.Forms.Padding(12, 0, 12, 0);
+            this.pnlLog.Controls.Add(this.lstLog);
+            this.pnlLog.Controls.Add(this.lblLastEvent);
+            this.pnlLog.Controls.Add(this.lblLogTitle);
+            this.pnlLog.Anchor = ((System.Windows.Forms.AnchorStyles)((((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right) | System.Windows.Forms.AnchorStyles.Bottom)));
+            this.pnlLog.Location = new System.Drawing.Point(608, 86);
+            this.pnlLog.Name = "pnlLog";
+            this.pnlLog.Size = new System.Drawing.Size(600, 462);
+            this.pnlLog.TabIndex = 2;
+            //
+            // lblLogTitle
+            //
+            this.lblLogTitle.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lblLogTitle.Font = new System.Drawing.Font("Segoe UI", 12F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblLogTitle.AutoEllipsis = true;
+            this.lblLogTitle.Text = "İşlem günlüğü";
+            this.lblLogTitle.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblLogTitle.UseMnemonic = false;
+            this.lblLogTitle.Dock = System.Windows.Forms.DockStyle.Top;
+            this.lblLogTitle.Location = new System.Drawing.Point(12, 0);
+            this.lblLogTitle.Name = "lblLogTitle";
+            this.lblLogTitle.Size = new System.Drawing.Size(576, 46);
+            this.lblLogTitle.TabIndex = 0;
             //
             // lstLog
             //
+            this.lstLog.BackColor = System.Drawing.Color.FromArgb(247, 249, 252);
+            this.lstLog.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.lstLog.Font = new System.Drawing.Font("Consolas", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
             this.lstLog.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.lstLog.BorderStyle = System.Windows.Forms.BorderStyle.None;
             this.lstLog.FormattingEnabled = true;
             this.lstLog.HorizontalScrollbar = true;
             this.lstLog.IntegralHeight = false;
-            this.lstLog.ItemHeight = 15;
-            this.lstLog.Location = new System.Drawing.Point(0, 170);
+            this.lstLog.ItemHeight = 18;
+            this.lstLog.Location = new System.Drawing.Point(12, 46);
             this.lstLog.Name = "lstLog";
-            this.lstLog.Size = new System.Drawing.Size(900, 380);
+            this.lstLog.Size = new System.Drawing.Size(576, 353);
             this.lstLog.TabIndex = 1;
+            //
+            // lblLastEvent
+            //
+            this.lblLastEvent.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.lblLastEvent.AutoEllipsis = true;
+            this.lblLastEvent.Text = "Son ticker olayı bekleniyor";
+            this.lblLastEvent.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblLastEvent.UseMnemonic = false;
+            this.lblLastEvent.Dock = System.Windows.Forms.DockStyle.Bottom;
+            this.lblLastEvent.Location = new System.Drawing.Point(12, 399);
+            this.lblLastEvent.Name = "lblLastEvent";
+            this.lblLastEvent.Size = new System.Drawing.Size(576, 63);
+            this.lblLastEvent.TabIndex = 2;
             //
             // ControlPanelControl
             //
-            this.AutoScaleDimensions = new System.Drawing.SizeF(7F, 15F);
-            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.Controls.Add(this.lstLog);
-            this.Controls.Add(this.flpTop);
-            this.Font = new System.Drawing.Font("Segoe UI", 9F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(96F, 96F);
+            this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Dpi;
+            this.BackColor = System.Drawing.Color.FromArgb(241, 244, 248);
+            this.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
+            this.Padding = new System.Windows.Forms.Padding(12);
+            this.Controls.Add(this.pnlConnection);
+            this.Controls.Add(this.pnlBands);
+            this.Controls.Add(this.pnlLog);
             this.Name = "ControlPanelControl";
-            this.Size = new System.Drawing.Size(900, 550);
-            this.flpTop.ResumeLayout(false);
-            this.flpTop.PerformLayout();
-            this.grpConnection.ResumeLayout(false);
-            this.grpConnection.PerformLayout();
-            this.flpConnection.ResumeLayout(false);
-            this.flpConnection.PerformLayout();
-            this.grpMain.ResumeLayout(false);
-            this.grpMain.PerformLayout();
-            this.flpMain.ResumeLayout(false);
-            this.flpMain.PerformLayout();
-            this.grpSdTek.ResumeLayout(false);
-            this.grpSdTek.PerformLayout();
-            this.flpSdTek.ResumeLayout(false);
-            this.flpSdTek.PerformLayout();
-            this.grpBirazdan.ResumeLayout(false);
-            this.grpBirazdan.PerformLayout();
-            this.flpBirazdan.ResumeLayout(false);
-            this.flpBirazdan.PerformLayout();
-            this.grpSdCift.ResumeLayout(false);
-            this.grpSdCift.PerformLayout();
-            this.flpSdCift.ResumeLayout(false);
-            this.flpSdCift.PerformLayout();
-            this.grpSdKj.ResumeLayout(false);
-            this.grpSdKj.PerformLayout();
-            this.flpSdKj.ResumeLayout(false);
-            this.flpSdKj.PerformLayout();
+            this.Size = new System.Drawing.Size(1220, 560);
+            this.pnlLog.ResumeLayout(false);
+            this.pnlSdCift.ResumeLayout(false);
+            this.pnlSdKj.ResumeLayout(false);
+            this.pnlBirazdan.ResumeLayout(false);
+            this.pnlSdTek.ResumeLayout(false);
+            this.pnlMain.ResumeLayout(false);
+            this.tblBands.ResumeLayout(false);
+            this.pnlBands.ResumeLayout(false);
+            this.pnlConnection.ResumeLayout(false);
             this.ResumeLayout(false);
-            this.PerformLayout();
-
         }
 
         #endregion
 
-        private System.Windows.Forms.FlowLayoutPanel flpTop;
-        private System.Windows.Forms.GroupBox grpConnection;
-        private System.Windows.Forms.FlowLayoutPanel flpConnection;
+        private System.Windows.Forms.Panel pnlConnection;
         private System.Windows.Forms.Button btnTickerConnect;
         private System.Windows.Forms.Label lblTickerStatus;
         private System.Windows.Forms.CheckBox chkAllowWrite;
-        private System.Windows.Forms.GroupBox grpMain;
-        private System.Windows.Forms.FlowLayoutPanel flpMain;
+        private System.Windows.Forms.CheckBox chkLegacyTr;
+        private System.Windows.Forms.Panel pnlBands;
+        private System.Windows.Forms.Label lblBandTitle;
+        private System.Windows.Forms.TableLayoutPanel tblBands;
+        private System.Windows.Forms.Panel pnlMain;
+        private System.Windows.Forms.Label lblMain;
         private System.Windows.Forms.Button btnSendMain;
         private System.Windows.Forms.Button btnMainIn;
         private System.Windows.Forms.Button btnMainOut;
         private System.Windows.Forms.Button btnMainClear;
-        private System.Windows.Forms.CheckBox chkLegacyTr;
-        private System.Windows.Forms.GroupBox grpSdTek;
-        private System.Windows.Forms.FlowLayoutPanel flpSdTek;
+        private System.Windows.Forms.Panel pnlSdTek;
+        private System.Windows.Forms.Label lblSdTek;
         private System.Windows.Forms.Button btnSdTekSend;
         private System.Windows.Forms.Button btnSdTekIn;
         private System.Windows.Forms.Button btnSdTekOut;
         private System.Windows.Forms.Button btnSdTekClear;
-        private System.Windows.Forms.GroupBox grpBirazdan;
-        private System.Windows.Forms.FlowLayoutPanel flpBirazdan;
+        private System.Windows.Forms.Panel pnlBirazdan;
+        private System.Windows.Forms.Label lblBirazdan;
         private System.Windows.Forms.Button btnBirazdanSend;
         private System.Windows.Forms.Button btnBirazdanIn;
         private System.Windows.Forms.Button btnBirazdanOut;
         private System.Windows.Forms.Button btnBirazdanClear;
-        private System.Windows.Forms.GroupBox grpSdCift;
-        private System.Windows.Forms.FlowLayoutPanel flpSdCift;
-        private System.Windows.Forms.Button btnSdCiftSend;
-        private System.Windows.Forms.Button btnSdCiftIn;
-        private System.Windows.Forms.Button btnSdCiftOut;
-        private System.Windows.Forms.Button btnSdCiftClear;
-        private System.Windows.Forms.GroupBox grpSdKj;
-        private System.Windows.Forms.FlowLayoutPanel flpSdKj;
+        private System.Windows.Forms.Panel pnlSdKj;
+        private System.Windows.Forms.Label lblSdKj;
         private System.Windows.Forms.Button btnSdKjSend;
         private System.Windows.Forms.Button btnSdKjIn;
         private System.Windows.Forms.Button btnSdKjOut;
         private System.Windows.Forms.Button btnSdKjClear;
-        private System.Windows.Forms.Label lblLastEvent;
+        private System.Windows.Forms.Panel pnlSdCift;
+        private System.Windows.Forms.Label lblSdCift;
+        private System.Windows.Forms.Button btnSdCiftSend;
+        private System.Windows.Forms.Button btnSdCiftIn;
+        private System.Windows.Forms.Button btnSdCiftOut;
+        private System.Windows.Forms.Button btnSdCiftClear;
+        private System.Windows.Forms.Panel pnlLog;
+        private System.Windows.Forms.Label lblLogTitle;
         private System.Windows.Forms.ListBox lstLog;
+        private System.Windows.Forms.Label lblLastEvent;
     }
 }

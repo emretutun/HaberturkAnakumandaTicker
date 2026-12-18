@@ -1,12 +1,17 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Diagnostics;
+using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Threading;
+using System.Threading.Tasks;
 using HaberturkAnakumandaTicker.Models;
 
 namespace HaberturkAnakumandaTicker.Viz
 {
     /// <summary>
     /// Operatör ekranlarının kullandığı tek giriş noktası: bağlan, mesaj gönder, yayına al, yayından al.
-    /// Viz komutları VizEngineClient üzerinden (sadece 127.0.0.1:6100), veri VizTickerManager üzerinden gider.
+    /// Viz komutları seçili hedefe, ticker verisi yalnızca yerel servise gider.
     /// </summary>
     public sealed class Broadcaster
     {
@@ -21,41 +26,98 @@ namespace HaberturkAnakumandaTicker.Viz
 
         /// <summary>Bilgi mesajları (UI'da gösterilir).</summary>
         public event Action<string> Log;
+        public event Action<bool> SonDakikaBusyChanged;
+        private CancellationTokenSource _sdTransition;
 
         public bool IsReady
         {
-            get { return Viz.IsConnected && Ticker.IsConnected; }
+            get { return Viz.IsConnected && (Ticker.IsConnected || !Viz.IsLocal); }
         }
 
-        /// <summary>Viz Engine ve VizTicker'a bağlanır, Viz yazma komutlarına izin verir (yalnızca yerel).</summary>
-        public void Connect()
+        /// <summary>Viz Engine'e, yerel ve yazma izni açık ise ayrıca VizTicker'a bağlanır.</summary>
+        public void Connect(bool replaceOtherScene = false)
         {
             if (!Viz.IsConnected) Viz.Connect();
-            Viz.ReadOnly = false;
-            EnsureSceneLoaded();
-            if (!Ticker.IsConnected) Ticker.Connect();
+            EnsureSceneLoaded(replaceOtherScene);
+            // VizTickerService yalnızca bu makinedeki engine'i besler; uzak hedefte ticker'a bağlanılmaz.
+            if (Viz.IsLocal && !Viz.ReadOnly && !Ticker.IsConnected) Ticker.Connect();
+        }
+
+        /// <summary>Bağlantıyı keser ve hedef engine'i değiştirir (izin listesi VizEngineClient'ta denetlenir).</summary>
+        public void ChangeHost(string host)
+        {
+            if (host == Viz.Host) return;
+            if (_sdTransition != null) throw new VizException("Son dakika geçişi devam ediyor.");
+            if (_sponsor != null)
+                throw new VizException("Canlı pencerenin geri gelebilmesi için önce sponsoru alın veya bitmesini bekleyin.");
+            if (!VizEngineClient.AllowedHosts().Contains(host))
+                throw new VizException("Hedef izin listesinde yok.");
+            Viz.Disconnect();
+            Viz.SetHost(host);
+            _onAirFlags.Clear();
+            _azSonraOutUtc = DateTime.MinValue;
+            _azSonraEntering = false;
+        }
+
+        /// <summary>Ticker verisi yalnızca yerel hedefte gönderilebilir.</summary>
+        internal void EnsureLocalForTicker()
+        {
+            if (!Viz.IsLocal)
+                throw new VizException("Ticker verisi yalnızca 127.0.0.1 hedefinde gönderilir (VizTickerService yereldir). Seçili hedef: " + Viz.Host);
+            EnsureWriteAccess();
+        }
+
+        private void EnsureWriteAccess()
+        {
+            if (Viz.ReadOnly)
+                throw new VizException("Salt okunur mod. Yönetim ekranından yazma iznini açın.");
         }
 
         /// <summary>
-        /// Ana katmanda (main layer) ticker sahnesi yoksa yükler. Yüklüyse dokunmaz
-        /// (yeniden yükleme yayındaki grafikleri sıfırlar).
+        /// Sadece boş ana katmana yükler. Başka sahnenin üzerine yazmaz.
         /// </summary>
-        public void EnsureSceneLoaded()
-        {
-            string current = "";
-            try { current = Viz.GetMainSceneName().Trim(); }
-            catch (VizException) { }   // ana katman boş
-            if (current == SceneConfig.SceneName) return;
+        public void EnsureSceneLoaded() { EnsureSceneLoaded(false); }
 
+        /// <summary>
+        /// Ticker sahnesi ana katmanda değilse yükler. Katmanda başka sahne varsa yalnızca
+        /// <paramref name="replaceOther"/> ile (operatör Bağlan'da onayladıysa) değiştirir.
+        /// </summary>
+        public void EnsureSceneLoaded(bool replaceOther)
+        {
+            string current = LayerSceneName("MAIN_SCENE");
+            if (current == SceneConfig.SceneName) return;
+            _onAirFlags.Clear();
+            if (current != "" && !replaceOther) throw WrongScene(current);
+            EnsureWriteAccess();
             Viz.Send("RENDERER SET_OBJECT SCENE*" + SceneConfig.ScenePath);
-            for (int i = 0; i < 50; i++)
+            WaitForScene("MAIN_SCENE", SceneConfig.SceneName, 15000);
+            RaiseLog("Sahne ana katmana yüklendi: " + SceneConfig.ScenePath +
+                (current == "" ? "" : " (önceki: " + current + ")"));
+        }
+
+        /// <summary>Ana katmanda ticker sahnesinden başka bir sahne varsa adı; yoksa (boş ya da doğru sahne) null.</summary>
+        public string OtherMainScene()
+        {
+            if (!Viz.IsConnected) Viz.Connect();
+            string current = LayerSceneName("MAIN_SCENE");
+            return current == "" || current == SceneConfig.SceneName ? null : current;
+        }
+
+        private static VizException WrongScene(string current)
+        {
+            return new VizException("Ana katmanda " + SceneConfig.SceneName + " yüklü değil. Mevcut sahne: " +
+                (current == "" ? "(boş)" : current) + ". Katman değiştirilmedi. Ticker sahnesini yüklemek için üstteki Bağlan düğmesine basın.");
+        }
+
+        private void WaitForScene(string layer, string name, int timeoutMs)
+        {
+            var timer = Stopwatch.StartNew();
+            do
             {
-                try { if (Viz.GetMainSceneName().Trim() == SceneConfig.SceneName) break; }
-                catch (VizException) { }
-                System.Threading.Thread.Sleep(100);
-            }
-            var h = Log;
-            if (h != null) h("Sahne ana katmana yüklendi: " + SceneConfig.ScenePath);
+                Thread.Sleep(100);
+                if (LayerSceneName(layer) == name) return;
+            } while (timer.ElapsedMilliseconds < timeoutMs);
+            throw new VizException(layer + " katmanında sahne yüklenmesi doğrulanamadı: " + name);
         }
 
         // ------------------------------------------------------------------ veri
@@ -63,6 +125,7 @@ namespace HaberturkAnakumandaTicker.Viz
         /// <summary>Verilen mesajları tipin ticker'ına gönderir (önceki içerik silinir).</summary>
         public void Send(MessageType type, IEnumerable<TickerMessage> messages)
         {
+            EnsureLocalForTicker();
             Connect();
             var def = SceneConfig.For(type);
             Ticker.ReplaceAll(def.ElementSource, TickerPlaylistBuilder.BuildSimple(type, messages));
@@ -71,9 +134,11 @@ namespace HaberturkAnakumandaTicker.Viz
         // ------------------------------------------------------------------ yayına al / yayından al
 
         /// <summary>Tipin grafiğini ekrana alır.</summary>
-        public void TakeIn(MessageType type)
+        public async Task TakeInAsync(MessageType type)
         {
-            Connect();
+            EnsureEngine();
+            if (Viz.IsLocal && !Ticker.HasData(SceneConfig.For(type).ElementSource))
+                throw new VizException("Önce bu bant için geçerli bir liste gönderin.");
             switch (type)
             {
                 case MessageType.MAIN:
@@ -86,41 +151,58 @@ namespace HaberturkAnakumandaTicker.Viz
                     EnsureMainOnAir();
                     GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, SceneConfig.StopBirazdan); break;
                 case MessageType.SD_KJ:
-                    GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopSdKj); break;
+                    await MoveSonDakikaAsync(SceneConfig.StopSdKj); break;
                 case MessageType.SD_CIFT:
-                    // Giriş animasyonu tobleronStatus'a göre seçiliyor; tobleron henüz yönetilmiyor → OFF
-                    Viz.SetText(SceneConfig.TobleronStatusPath, "OFF");
-                    GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopSdCift); break;
+                    // Giriş animasyonunu sahne tobleronStatus'a göre seçiyor (SonDkCiftWithTobIn / WithoutTobIn)
+                    Viz.SetText(SceneConfig.TobleronStatusPath,
+                        WaitForStop(SceneConfig.LayerTobleron, SceneConfig.TobleronLayerStopsByTime) == SceneConfig.StopTobleron ? "ON" : "OFF");
+                    await MoveSonDakikaAsync(SceneConfig.StopSdCift); break;
             }
         }
 
         /// <summary>Tipin grafiğini ekrandan alır. Ana banttaki grafikler (SD Tek, Birazdan) ana haber bandına döner.</summary>
-        public void TakeOut(MessageType type)
+        public async Task TakeOutAsync(MessageType type)
         {
-            Connect();
+            // AL için çalışan bir ticker servisi gerekmez. Aynı katmandaki başka grafiği kesme.
+            EnsureEngine();
+            string layer = SceneConfig.For(type).Layer;
+            if (layer == SceneConfig.LayerSonDakika)
+            {
+                await MoveSonDakikaAsync(SceneConfig.StopOut, StopFor(type));
+                return;
+            }
+            var stops = SceneConfig.MainLayerStopsByTime;
+            string current = WaitForStop(layer, stops);
+            if (current == SceneConfig.StopOut) return;
+            bool overlay = type == MessageType.SD_TEK || type == MessageType.BIRAZDAN;
+            if (overlay && current == SceneConfig.StopMainTicker) return;
+            if (current != StopFor(type))
+                throw new VizException("Bu katmanda başka bir grafik yayında (" + current + "). AL komutu gönderilmedi.");
+            GoLayer(layer, stops, overlay ? SceneConfig.StopMainTicker : SceneConfig.StopOut);
+        }
+
+        internal static string StopFor(MessageType type)
+        {
             switch (type)
             {
-                case MessageType.MAIN:
-                    GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, SceneConfig.StopOut); break;
-                case MessageType.SD_TEK:
-                case MessageType.BIRAZDAN:
-                    // SD Tek / Birazdan ana bandın üstünde durur; çıkınca ana bant ekranda kalır
-                    GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, SceneConfig.StopMainTicker); break;
-                case MessageType.SD_KJ:
-                case MessageType.SD_CIFT:
-                    GoLayer(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime, SceneConfig.StopOut); break;
+                case MessageType.MAIN: return SceneConfig.StopMainTicker;
+                case MessageType.SD_TEK: return SceneConfig.StopSdTek;
+                case MessageType.BIRAZDAN: return SceneConfig.StopBirazdan;
+                case MessageType.SD_KJ: return SceneConfig.StopSdKj;
+                case MessageType.SD_CIFT: return SceneConfig.StopSdCift;
+                default: throw new ArgumentOutOfRangeException(nameof(type));
             }
         }
 
         /// <summary>Bu oturumda ana banda (LCL_TICKER) veri gönderildi mi.</summary>
-        public bool MainHasData { get; private set; }
+        public bool MainHasData { get { return Ticker.HasData(SceneConfig.Main.ElementSource); } }
 
         /// <summary>Ana bant listesini gönderir (Yayın Listesi ekranı bunu kullanır).</summary>
         public void SendMain(IList<TickerGroup> groups)
         {
+            EnsureLocalForTicker();
             Connect();
             Ticker.ReplaceAll(SceneConfig.Main.ElementSource, groups);
-            MainHasData = true;
         }
 
         /// <summary>
@@ -129,12 +211,14 @@ namespace HaberturkAnakumandaTicker.Viz
         /// </summary>
         private void EnsureMainOnAir()
         {
-            if (!MainHasData)
+            if (Viz.IsLocal && !MainHasData)
             {
                 var cats = new Data.CategoryRepository().GetAll(true);
-                var msgs = new Data.TickerMessageRepository().GetPlayable(MessageType.MAIN);
+                string skipped;
+                var msgs = new Data.TickerMessageRepository().GetPlayable(MessageType.MAIN, out skipped, cats);
+                if (skipped != "") RaiseLog(skipped);
                 if (msgs.Count == 0)
-                    throw new VizException("Ana bantta yayınlanabilir haber yok. Yönetim > Ana Bant Haberleri'nden haber ekleyin.");
+                    throw new VizException("Ana bantta yayınlanabilir haber yok. Kulakçıklı kategoride en az 3 haber gerekir.\n" + skipped);
                 SendMain(TickerPlaylistBuilder.BuildMain(cats, msgs));
                 var h = Log;
                 if (h != null) h("Ana bant boştu, yayındaki " + msgs.Count + " haberle dolduruldu.");
@@ -146,8 +230,8 @@ namespace HaberturkAnakumandaTicker.Viz
         }
 
         /// <summary>
-        /// Bant zemini (kırmızı/beyaz bant, saat) TICKER_IN director'ı ile gelir. Layer director'ı bunu
-        /// oynatmıyor; sonunda değilse burada başlatılır.
+        /// Bant zemini (kırmızı/beyaz bant, saat) TICKER_IN director'ı ile gelir.
+        /// Mevcut bantta zemin kapalı kaldıysa burada da başlatılır.
         /// </summary>
         private void EnsureBandBackground()
         {
@@ -161,16 +245,471 @@ namespace HaberturkAnakumandaTicker.Viz
             if (h != null) h(SceneConfig.DirectorTickerIn + " başlatıldı (bant zemini).");
         }
 
-        /// <summary>Geçiş animasyonu sürüyorsa en fazla ~3 sn bitmesini bekler.</summary>
-        private string WaitForStop(string layer, IDictionary<int, string> stopsByTime)
+        // Kısa ana bant ve Tobleron geçişleri.
+        private string WaitForStop(string layer, IDictionary<int, string> stopsByTime, string target = null)
         {
-            for (int i = 0; i < 30; i++)
+            var timer = Stopwatch.StartNew();
+            do
             {
                 string cur = Viz.GetCurrentStop(layer, stopsByTime);
-                if (cur != null) return cur;
-                System.Threading.Thread.Sleep(100);
+                if (cur != null && (target == null || cur == target)) return cur;
+                Thread.Sleep(100);
+            } while (timer.ElapsedMilliseconds < 4000);
+            throw new VizException(layer + " geçişi doğrulanamadı. Beklenen durak: " + (target ?? "geçerli bir durak"));
+        }
+
+        // KJ ile SD Çift arasındaki 8 saniyelik animasyon sırasında UI, F12, sponsor ve
+        // Tobleron zamanlayıcıları çalışmaya devam etmeli. COM çağrıları UI iş parçacığında kalır.
+        private async Task MoveSonDakikaAsync(string target, string expected = null, bool allOut = false)
+        {
+            if (_sdTransition != null)
+            {
+                if (!allOut) throw new VizException("Son dakika geçişi devam ediyor.");
+                _sdTransition.Cancel();
             }
+            using (var transition = new CancellationTokenSource())
+            {
+                _sdTransition = transition;
+                try
+                {
+                    SonDakikaBusyChanged?.Invoke(true);
+                    string current = await WaitForSonDakikaAsync(null, transition.Token);
+                    if (current == target) return;
+                    if (expected != null && current != expected)
+                        throw new VizException("Bu katmanda başka bir grafik yayında (" + current + "). AL komutu gönderilmedi.");
+                    EnsureEngine();
+                    Viz.GotoTrio(SceneConfig.LayerSonDakika, current, target);
+                    await WaitForSonDakikaAsync(target, transition.Token);
+                    RaiseLog(SceneConfig.LayerSonDakika + ": " + current + " → " + target);
+                }
+                finally
+                {
+                    if (_sdTransition == transition)
+                    {
+                        _sdTransition = null;
+                        SonDakikaBusyChanged?.Invoke(false);
+                    }
+                }
+            }
+        }
+
+        private async Task<string> WaitForSonDakikaAsync(string target, CancellationToken token)
+        {
+            var timer = Stopwatch.StartNew();
+            do
+            {
+                token.ThrowIfCancellationRequested();
+                var stop = Viz.GetCurrentStop(SceneConfig.LayerSonDakika, SceneConfig.SonDakikaLayerStopsByTime);
+                if (stop != null && (target == null || stop == target)) return stop;
+                await Task.Delay(100, token);
+            } while (timer.ElapsedMilliseconds < 10000);
+            throw new VizException("Son dakika geçişi doğrulanamadı. Beklenen durak: " + (target ?? "geçerli bir durak"));
+        }
+
+        // ------------------------------------------------------------------ ticker dışı grafikler
+
+        /// <summary>AL'ı ayrı director olan grafiklerin (sol üst yazı) ekranda olup olmadığı; engine'den okunamıyor.</summary>
+        private readonly HashSet<string> _onAirFlags = new HashSet<string>();
+
+        /// <summary>Yalnızca engine bağlantısı (TickerService kapalı olsa da çalışır), yazma izni ve sahne.</summary>
+        internal void EnsureEngine(bool loadMissingMain = false)
+        {
+            EnsureWriteAccess();
+            if (!Viz.IsConnected) Viz.Connect();
+            if (loadMissingMain)
+            {
+                EnsureSceneLoaded();
+                return;
+            }
+            string current = LayerSceneName("MAIN_SCENE");
+            if (current != SceneConfig.SceneName) throw WrongScene(current);
+        }
+
+        private static string DirectorCmd(string director, string verb)
+        {
+            return "MAIN_SCENE*STAGE*DIRECTOR*" + director + " " + verb;
+        }
+
+        private bool DirectorStarted(string director)
+        {
+            double t;
+            if (!double.TryParse(Viz.GetDirectorTime(director).Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out t))
+                throw new VizException(director + " zamanı okunamadı.");
+            return t > 0.01;
+        }
+
+        /// <summary>Grafik ekranda mı (mod açık mı). Bağlı değilse false.</summary>
+        public bool IsGraphicOn(SceneConfig.GraphicDef g)
+        {
+            if (!Viz.IsConnected) return false;
+            if (g.OutDirectors != null) return _onAirFlags.Contains(g.Key);
+            return DirectorStarted(g.InDirectors[0]);
+        }
+
+        /// <summary>Grafiğin sahnedeki şu anki metni (yoksa boş).</summary>
+        public string ReadGraphicText(SceneConfig.GraphicDef g)
+        {
+            if (g.TextPath == null || !Viz.IsConnected) return "";
+            try { return Viz.GetText(g.TextPath); }
+            catch (VizException) { return ""; }
+        }
+
+        /// <summary>
+        /// Grafiği verir. Metni varsa önce yazılır. Ekrandaysa yeniden oynatılmaz (metin yine güncellenir).
+        /// Canlı / lokasyon / reklam director'ları reji makinelerine komut gönderen scriptleri tetiklediği için
+        /// önce sahnedeki IP alanları doğrulanır.
+        /// </summary>
+        public void GraphicIn(SceneConfig.GraphicDef g, string text)
+        {
+            EnsureEngine();
+            EnsureRemoteIpsLocal();
+            if (g.TextPath != null)
+            {
+                text = (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+                if (text == "") throw new VizException(g.Label + ": metin boş olamaz.");
+                Viz.SetText(g.TextPath, text);
+            }
+            if (g.ContentPath != null)
+                Viz.Send("MAIN_SCENE*TREE*$" + g.ContentPath + "*ACTIVE SET 1");
+            if (IsGraphicOn(g)) return;
+            foreach (var d in g.InDirectors) Viz.Send(DirectorCmd(d, "START"));
+            if (g.OutDirectors != null) _onAirFlags.Add(g.Key);
+            RaiseLog(g.Label + " verildi");
+        }
+
+        /// <summary>Grafiği alır (ekranda değilse bir şey göndermez).</summary>
+        public void GraphicOut(SceneConfig.GraphicDef g)
+        {
+            EnsureEngine();
+            EnsureRemoteIpsLocal();
+            if (!IsGraphicOn(g)) return;
+            if (g.OutDirectors != null)
+            {
+                foreach (var d in g.OutDirectors) Viz.Send(DirectorCmd(d, "START"));
+                _onAirFlags.Remove(g.Key);
+            }
+            else
+            {
+                foreach (var d in g.InDirectors) Viz.Send(DirectorCmd(d, "CONTINUE REVERSE"));
+            }
+            RaiseLog(g.Label + " alındı");
+        }
+
+        /// <summary>Akıllı işaretlerden hangilerinin görüneceğini yazar (container ACTIVE).</summary>
+        public void SetSmartSigns(ICollection<string> visibleNames)
+        {
+            EnsureEngine();
+            EnsureRemoteIpsLocal();
+            foreach (var s in SceneConfig.SmartSigns)
+                Viz.Send("MAIN_SCENE*TREE*$" + SceneConfig.SmartSignsPath + "$" + s[0] + "*ACTIVE SET " + (visibleNames.Contains(s[0]) ? "1" : "0"));
+        }
+
+        /// <summary>
+        /// Ekrandaki her şeyi alır: son dakika katmanı, ana bant, tobleron (verilen işlemle) ve grafikler.
+        /// Modlara (yas modu, reklam geçişi) dokunmaz. Bir adım hata verse de diğerleri denenir;
+        /// hatalar toplanıp tek VizException olarak fırlatılır.
+        /// </summary>
+        public async Task TakeAllOutAsync(Action tobleronOut)
+        {
+            EnsureEngine();
+            var errors = new List<string>();
+            Action<string, Action> step = (name, a) =>
+            {
+                if (!Viz.IsConnected) { errors.Add(name + ": Viz bağlantısı kesildi."); return; }
+                try { a(); }
+                catch (Exception ex) { errors.Add(name + ": " + ex.Message); }
+            };
+
+            var sdOut = MoveSonDakikaAsync(SceneConfig.StopOut, allOut: true);
+            if (tobleronOut != null) step("Tobleron", tobleronOut);
+            step("Ana bant", () => GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, SceneConfig.StopOut));
+            step("Az sonra", AzSonraOut);
+            step("Sponsor", SponsorOut);
+            foreach (var g in SceneConfig.Graphics)
+            {
+                if (g.IsMode) continue;
+                var graphic = g;
+                step(g.Label, () => GraphicOut(graphic));
+            }
+            try { await sdOut; }
+            catch (Exception ex) { errors.Add("Son dakika: " + ex.Message); }
+            RaiseLog(errors.Count == 0 ? "Tümü alındı" : "Tümünü al işlemi tamamlanamadı (" + errors.Count + " hata)");
+            if (errors.Count > 0)
+                throw new VizException("Bazı grafikler alınamadı:\n\n" + string.Join("\n", errors.ToArray()));
+        }
+
+        // ------------------------------------------------------------------ az sonra (ön katman)
+
+        private static string CleanText(string text)
+        {
+            return (text ?? "").Replace("\r", " ").Replace("\n", " ").Trim();
+        }
+
+        private void AzSonraSetText(string path, string value)
+        {
+            Viz.Send(SceneConfig.AzSonraScene + "*TREE*$" + path + "*GEOM*TEXT SET " + value);
+        }
+
+        private void AzSonraDirector(string director, string verb)
+        {
+            Viz.Send(SceneConfig.AzSonraScene + "*STAGE*DIRECTOR*" + director + " " + verb);
+        }
+
+        private DateTime _azSonraOutUtc = DateTime.MinValue;
+        private bool _azSonraEntering;
+        private const double AzSonraOutSeconds = 2.0;   // çıkış animasyonu 1,2 → 1,82 sn
+
+        /// <summary>Ön katmanda yüklü sahnenin adı (yoksa boş).</summary>
+        public string AzSonraLoadedScene()
+        {
+            return LayerSceneName(SceneConfig.AzSonraScene);
+        }
+
+        private static bool IsAzSonraScene(string name)
+        {
+            foreach (var s in SceneConfig.AzSonraScenes) if (s[0] == name) return true;
+            return false;
+        }
+
+        /// <summary>Az sonra ekranda mı: ön katmanda az sonra sahnesi var ve director giriş durağında.</summary>
+        public bool IsAzSonraOn()
+        {
+            // AL'dan hemen sonra director hâlâ giriş durağının yanındadır; çıkış animasyonu bitene kadar
+            // zamana bakmak "ekranda" dedirtir. Çıkış başladıysa grafik alınmış sayılır.
+            if ((DateTime.UtcNow - _azSonraOutUtc).TotalSeconds < AzSonraOutSeconds) return false;
+            if (!IsAzSonraScene(AzSonraLoadedScene())) return false;
+            double t = AzSonraTime();
+            if (t >= SceneConfig.AzSonraOnAirTime) _azSonraEntering = false;
+            return (_azSonraEntering || t > 0.01) && t < SceneConfig.AzSonraOnAirTime + 0.06;
+        }
+
+        private double AzSonraTime()
+        {
+            double t;
+            string raw = Viz.Send(SceneConfig.AzSonraScene + "*STAGE*DIRECTOR*" + SceneConfig.AzSonraDirector + "*TIME GET");
+            if (!double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out t))
+                throw new VizException("Az sonra director zamanı okunamadı.");
+            return t;
+        }
+
+        /// <summary>
+        /// Az sonra'yı verir. Ekrandaysa (aynı sahne) yalnızca metinleri günceller; sahnedeki ChangeControl
+        /// değişen satırı animasyonla değiştirir. Ekranda başka bir az sonra sahnesi varsa önce alınmalıdır.
+        /// </summary>
+        public void AzSonraIn(string sceneName, string header, string top, string bottom)
+        {
+            if (!IsAzSonraScene(sceneName)) throw new VizException("Bilinmeyen az sonra sahnesi: " + sceneName);
+            header = CleanText(header);
+            top = CleanText(top);
+            bottom = CleanText(bottom);
+            if (header == "") header = SceneConfig.AzSonraDefaultHeader;
+            if (top == "") throw new VizException("Az sonra: üst satır boş olamaz.");
+
+            EnsureEngine(loadMissingMain: true);
+            string loaded = AzSonraLoadedScene();
+            if (loaded != "" && !IsAzSonraScene(loaded))
+                throw new VizException("Ön katmanda başka bir sahne yüklü: " + loaded + ". Sahne değiştirilmedi.");
+            bool onAir = IsAzSonraOn();
+            if (onAir && loaded != sceneName)
+                throw new VizException("Ekranda başka bir az sonra sahnesi var (" + loaded + "). Önce AL'a basın.");
+
+            if (onAir)
+            {
+                AzSonraSetText(SceneConfig.AzSonraHeaderInput, header);
+                AzSonraSetText(SceneConfig.AzSonraTopInput, top);
+                AzSonraSetText(SceneConfig.AzSonraBottomInput, bottom);
+                AzSonraDirector(SceneConfig.AzSonraChangeDirector, "START");
+                RaiseLog("Az sonra metni güncellendi");
+                return;
+            }
+
+            if (loaded != sceneName)
+            {
+                Viz.Send(SceneConfig.AzSonraLayerObject + " SET_OBJECT SCENE*" + SceneConfig.AzSonraFolder + sceneName);
+                // Yükleme eşzamansız; bitmeden yazılan metinleri ezer
+                WaitForScene(SceneConfig.AzSonraScene, sceneName, 8000);
+            }
+
+            AzSonraSetText(SceneConfig.AzSonraHeaderInput, header);
+            AzSonraSetText(SceneConfig.AzSonraHeaderOnAir, header);
+            AzSonraSetText(SceneConfig.AzSonraTopInput, top);
+            AzSonraSetText(SceneConfig.AzSonraTopOnAir, top);
+            AzSonraSetText(SceneConfig.AzSonraBottomInput, bottom);
+            AzSonraSetText(SceneConfig.AzSonraBottomOnAir, bottom);
+            AzSonraDirector(SceneConfig.AzSonraShowHideDirector, "SHOW 0");
+            AzSonraDirector(SceneConfig.AzSonraDirector, "START");
+            _azSonraEntering = true;
+            _azSonraOutUtc = DateTime.MinValue;
+            RaiseLog("Az sonra verildi (" + sceneName + ")");
+        }
+
+        /// <summary>Az sonra'yı alır (ekranda değilse bir şey göndermez). Sahne ön katmanda yüklü kalır.</summary>
+        public void AzSonraOut()
+        {
+            EnsureEngine();
+            if (!IsAzSonraOn()) return;
+            // Giriş sırasında CONTINUE göndermek 1,20 sn'deki durağı atlatmaz.
+            var timer = Stopwatch.StartNew();
+            double t;
+            while ((t = AzSonraTime()) < SceneConfig.AzSonraOnAirTime - 0.005)
+            {
+                if (timer.ElapsedMilliseconds >= 2000)
+                    throw new VizException("Az sonra giriş durağına ulaşmadı. AL tekrar denenmeli.");
+                Thread.Sleep(40);
+            }
+            if (t > SceneConfig.AzSonraOnAirTime + 0.05) return;
+            AzSonraDirector(SceneConfig.AzSonraDirector, "CONTINUE");
+            _azSonraEntering = false;
+            _azSonraOutUtc = DateTime.UtcNow;
+            RaiseLog("Az sonra alındı");
+        }
+
+        // ------------------------------------------------------------------ sponsor (arka katman)
+
+        private SceneConfig.SponsorDef _sponsor;
+        private readonly Stopwatch _sponsorTimer = new Stopwatch();
+
+        /// <summary>Bu uygulamanın verdiği, süresi dolmamış sponsor (yoksa null).</summary>
+        public SceneConfig.SponsorDef ActiveSponsor { get { return _sponsor; } }
+        public bool SponsorRestorePending { get { return _sponsor != null && !_sponsorTimer.IsRunning; } }
+
+        /// <summary>Verilen sponsorun bitmesine kalan saniye.</summary>
+        public double SponsorRemaining
+        {
+            get { return _sponsor == null ? 0 : _sponsor.Seconds - _sponsorTimer.Elapsed.TotalSeconds; }
+        }
+
+        private string LayerSceneName(string scene)
+        {
+            if (!Viz.IsConnected) throw new VizException("Viz bağlantısı yok. Katman durumu okunamadı.");
+            string query = scene + "*NAME GET";
+            try
+            {
+                return Viz.Send(query).Trim();
+            }
+            catch (VizCommandException ex) when (
+                // Viz 3.14 boş katmanda sorguyu hata metnine ekler. Yalnız aynı NAME GET için kabul et.
+                Regex.IsMatch(ex.Message, @"^\s*ERROR\s*<\s*" + Regex.Escape(query) +
+                    @"\s*>\s*:\s*object not found\.?\s*$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant) ||
+                ex.Message.IndexOf("no scene", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                ex.Message.IndexOf("no object", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                return "";
+            }
+        }
+
+        private static SceneConfig.SponsorDef FindSponsor(string sceneName)
+        {
+            foreach (var s in SceneConfig.Sponsors) if (s.Name == sceneName) return s;
             return null;
+        }
+
+        /// <summary>Arka katmanda bir sponsor sahnesi var mı (adı; yoksa boş).</summary>
+        public string SponsorLoadedScene()
+        {
+            string name = LayerSceneName(SceneConfig.SponsorScene);
+            return FindSponsor(name) != null ? name : "";
+        }
+
+        private void LoadBackScene(string path, string name)
+        {
+            Viz.Send(SceneConfig.SponsorLayerObject + " SET_OBJECT SCENE*" + path);
+            WaitForScene(SceneConfig.SponsorScene, name, 10000);
+        }
+
+        /// <summary>Ticker sahnesindeki canlı pencere durumu: KJ / V2 / V3; tam ekransa boş.</summary>
+        private string LiveStatus()
+        {
+            string s = Viz.GetText(SceneConfig.LiveStatusPath).Trim();
+            if (s == SceneConfig.StopOut) return "";
+            if (Array.IndexOf(SceneConfig.LiveStatuses, s) < 0)
+                throw new VizException("Canlı pencere durumu bilinmiyor: " + s);
+            return s;
+        }
+
+        /// <summary>Yeni yüklenen arka sahnenin ölçeğini ticker'ın canlı pencere durumuna getirir.</summary>
+        private void SyncBackScale(string director)
+        {
+            string status = LiveStatus();
+            if (status == "") return;
+            Viz.Send(SceneConfig.SponsorScene + "*STAGE*DIRECTOR*" + director + " GOTO_TRIO $" + SceneConfig.StopOut + " $" + status);
+        }
+
+        /// <summary>
+        /// Sponsoru verir: sahneyi arka katmana (canlı pencerenin yerine) yükler ve başlatır.
+        /// Sahne kendi kendine oynar; süresi dolunca <see cref="SponsorTick"/> canlı pencereyi geri getirir.
+        /// </summary>
+        public void SponsorIn(SceneConfig.SponsorDef sponsor)
+        {
+            if (sponsor == null) throw new VizException("Sponsor seçilmedi.");
+            EnsureEngine(loadMissingMain: true);
+            string loaded = LayerSceneName(SceneConfig.SponsorScene);
+            if (_sponsor != null || FindSponsor(loaded) != null)
+                throw new VizException("Ekranda bir sponsor var. Önce AL'a basın ya da bitmesini bekleyin.");
+            if (loaded != "" && loaded != SceneConfig.BackLiveSceneName)
+                throw new VizException("Arka katmanda başka bir sahne yüklü: " + loaded + ". Sahne değiştirilmedi.");
+
+            LiveStatus();
+            Viz.Send(SceneConfig.SponsorLayerObject + " SET_OBJECT SCENE*" + SceneConfig.SponsorFolder + sponsor.Path);
+            _sponsor = sponsor;
+            _sponsorTimer.Reset();
+            try
+            {
+                WaitForScene(SceneConfig.SponsorScene, sponsor.Name, 10000);
+                SyncBackScale(SceneConfig.SponsorScaleDirector);
+                foreach (var d in sponsor.StartDirectors)
+                    Viz.Send(SceneConfig.SponsorScene + "*STAGE*DIRECTOR*" + d + " START");
+                _sponsorTimer.Restart();
+            }
+            catch (VizException startError)
+            {
+                try
+                {
+                    if (!Viz.IsConnected) throw new VizException("Viz bağlantısı yok.");
+                    SponsorOut();
+                }
+                catch (VizException restoreError)
+                {
+                    throw new VizException("Sponsor başlatılamadı: " + startError.Message +
+                        "\nCanlı pencereye dönüş doğrulanamadı. AL ile tekrar deneyin.\n" + restoreError.Message);
+                }
+                throw;
+            }
+            RaiseLog("Sponsor verildi: " + sponsor.Label + " (" + sponsor.Name + ")");
+        }
+
+        /// <summary>Sponsoru keser ve canlı pencere sahnesini arka katmana geri yükler. Sponsor yoksa bir şey göndermez.</summary>
+        public void SponsorOut()
+        {
+            EnsureEngine();
+            string loaded = LayerSceneName(SceneConfig.SponsorScene);
+            if (_sponsor == null && FindSponsor(loaded) == null) return;
+            if (_sponsor != null && loaded != _sponsor.Name && loaded != SceneConfig.BackLiveSceneName)
+            {
+                _sponsor = null;
+                throw new VizException("Sponsor sırasında arka katman değişmiş. Yeni sahneye dokunulmadı.");
+            }
+            if (loaded != SceneConfig.BackLiveSceneName)
+                LoadBackScene(SceneConfig.BackLiveScenePath, SceneConfig.BackLiveSceneName);
+            SyncBackScale(SceneConfig.BackLiveDirector);
+            _sponsor = null;
+            _sponsorTimer.Reset();
+            RaiseLog("Sponsor alındı, canlı pencere geri yüklendi");
+        }
+
+        /// <summary>Süresi dolan sponsoru alır. Sponsor yokken engine'e bir şey göndermez. Aldıysa true.</summary>
+        public bool SponsorTick()
+        {
+            if (_sponsor == null || !_sponsorTimer.IsRunning || SponsorRemaining > -0.5) return false;
+            _sponsorTimer.Stop();
+            SponsorOut();
+            return true;
+        }
+
+        private void RaiseLog(string message)
+        {
+            var h = Log;
+            if (h != null) h(message);
         }
 
         // ------------------------------------------------------------------ logo
@@ -188,25 +727,23 @@ namespace HaberturkAnakumandaTicker.Viz
         private void PlayGuarded(string director, bool reverse)
         {
             // Sadece engine gerekir (TickerService kapalı olsa da çalışsın)
-            if (!Viz.IsConnected) Viz.Connect();
-            Viz.ReadOnly = false;
+            EnsureEngine();
             EnsureRemoteIpsLocal();
             Viz.Send("MAIN_SCENE*STAGE*DIRECTOR*" + director + (reverse ? " CONTINUE REVERSE" : " START"));
             var h = Log;
             if (h != null) h(director + (reverse ? " geri" : " ileri"));
         }
 
-        /// <summary>Sahnedeki reji/reklam IP alanları 127.0.0.1 ya da boş değilse VizException.</summary>
+        /// <summary>Sahnedeki reji/reklam IP alanlarının tamamı yerel olmalı.</summary>
         private void EnsureRemoteIpsLocal()
         {
             foreach (var path in SceneConfig.RemoteIpFieldPaths)
             {
                 string ip;
                 try { ip = Viz.GetText(path).Trim(); }
-                catch (VizException) { continue; }   // alan bu sahnede yoksa script de gönderemez
-                if (ip != "" && ip != VizEngineClient.Host)
-                    throw new VizException("Güvenlik: sahnedeki " + path + " alanı " + ip +
-                        " (127.0.0.1 değil). Logo komutu gönderilmedi; bu alanı sahnede 127.0.0.1 yapın.");
+                catch (VizException ex) { throw new VizException(path + " okunamadı. Komut gönderilmedi.\n" + ex.Message); }
+                if (ip != VizEngineClient.Loopback)
+                    throw new VizException("Güvenlik: " + path + " alanında 127.0.0.1 doğrulanamadı. Komut gönderilmedi.");
             }
         }
 
@@ -214,6 +751,7 @@ namespace HaberturkAnakumandaTicker.Viz
         public string[] ReadLayerStates()
         {
             if (!Viz.IsConnected) return null;
+            if (LayerSceneName("MAIN_SCENE") != SceneConfig.SceneName) return null;
             return new[]
             {
                 Viz.GetCurrentStop(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime),
@@ -228,13 +766,10 @@ namespace HaberturkAnakumandaTicker.Viz
         public void GoLayer(string layer, IDictionary<int, string> stopsByTime, string targetStop)
         {
             string current = WaitForStop(layer, stopsByTime);
-            if (current == null)
-                throw new VizException("Grafik geçiş animasyonundan çıkmadı. Tekrar deneyin.");
             if (current == targetStop) return;
             Viz.GotoTrio(layer, current, targetStop);
             // Hedef durağa varana kadar bekle (ardışık geçişler birbirini kesmesin)
-            for (int i = 0; i < 40 && Viz.GetCurrentStop(layer, stopsByTime) != targetStop; i++)
-                System.Threading.Thread.Sleep(100);
+            WaitForStop(layer, stopsByTime, targetStop);
             var h = Log;
             if (h != null) h(layer + ": " + current + " → " + targetStop);
         }
