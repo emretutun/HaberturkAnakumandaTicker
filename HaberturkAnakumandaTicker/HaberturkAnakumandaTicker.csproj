@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -163,6 +163,94 @@
     <Compile Include="Models\Category.cs" />
     <Compile Include="Models\EconomyItem.cs" />
     <Compile Include="Models\TickerMessage.cs" />
+    <Compile Include="Dashboard.cs">
+      <DependentUpon>MainForm.cs</DependentUpon>
+      <SubType>Form</SubType>
+    </Compile>
+    <Compile Include="Models\PanelLayout.cs" />
+    <Compile Include="Models\WidgetDefinition.cs" />
+    <Compile Include="Models\WidgetTemplates.cs" />
+    <Compile Include="Models\WidgetStatus.cs" />
+    <Compile Include="UI\WidgetStatusStyle.cs" />
+    <Compile Include="Viz\WidgetMonitor.cs" />
+    <Compile Include="UI\PluginGallery.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\PluginGallery.Designer.cs">
+      <DependentUpon>PluginGallery.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WidgetStudio.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetStudio.History.cs">
+      <DependentUpon>WidgetStudio.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetStudio.Easy.cs">
+      <DependentUpon>WidgetStudio.cs</DependentUpon>
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetSetup.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetSetup.Designer.cs">
+      <DependentUpon>WidgetSetup.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WidgetStudio.Designer.cs">
+      <DependentUpon>WidgetStudio.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WidgetCanvas.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetCanvas.Designer.cs">
+      <DependentUpon>WidgetCanvas.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\DesignedWidget.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\DesignedWidget.Designer.cs">
+      <DependentUpon>DesignedWidget.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\DesignedPart.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\DesignedPart.Designer.cs">
+      <DependentUpon>DesignedPart.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Data\PanelRepository.cs" />
+    <Compile Include="Viz\PanelCommands.cs" />
+    <Compile Include="UI\PluginImages.cs" />
+    <Compile Include="UI\PanelTree.cs" />
+    <Compile Include="Viz\PanelActions.cs" />
+    <Compile Include="Viz\PanelExits.cs" />
+    <Compile Include="Viz\PanelVerification.cs" />
+    <Compile Include="UI\SceneVerification.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\SceneVerification.Designer.cs">
+      <DependentUpon>SceneVerification.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WidgetGrid.cs">
+      <SubType>Component</SubType>
+    </Compile>
+    <Compile Include="UI\DashboardStudio.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\DashboardStudio.Designer.cs">
+      <DependentUpon>DashboardStudio.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\WidgetHost.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\WidgetHost.Designer.cs">
+      <DependentUpon>WidgetHost.cs</DependentUpon>
+    </Compile>
+    <Compile Include="UI\ButtonStudio.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\ButtonStudio.Designer.cs">
+      <DependentUpon>ButtonStudio.cs</DependentUpon>
+    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
     <EmbeddedResource Include="MainForm.resx">

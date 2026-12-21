@@ -216,7 +216,7 @@
             this.lblStep5Text.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
             this.lblStep5Text.Location = new System.Drawing.Point(70, 428);
             this.lblStep5Text.Size = new System.Drawing.Size(586, 48);
-            this.lblStep5Text.Text = "Yayın grafiklerini kaldırır. Köşe logosu, yas modu ve reklam geçişi ayrı yönetilir. Yazma izni kapalıysa bu komut çalışmaz.";
+            this.lblStep5Text.Text = "Standart grafikleri alır ve bu oturumda VER yapılan özel butonların tanımlı AL adımlarını çalıştırır. Köşe logosu, yas modu ve reklam geçişi ayrı yönetilir.";
             this.lblStep5Text.TextAlign = System.Drawing.ContentAlignment.TopLeft;
             this.lblStep5Text.UseMnemonic = false;
             this.lblStep5Text.Name = "lblStep5Text";

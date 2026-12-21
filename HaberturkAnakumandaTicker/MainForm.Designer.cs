@@ -1,4 +1,4 @@
-﻿namespace HaberturkAnakumandaTicker
+namespace HaberturkAnakumandaTicker
 {
     partial class MainForm
     {
@@ -19,6 +19,10 @@
         {
             this.components = new System.ComponentModel.Container();
             this.btnManage = new System.Windows.Forms.Button();
+            this.btnLayout = new System.Windows.Forms.ToolStripButton();
+            this.panelStudio = new HaberturkAnakumandaTicker.UI.DashboardStudio();
+            this.customDesk = new System.Windows.Forms.Panel();
+            this.widgetPlane = new System.Windows.Forms.Panel();
             this.pnlDesk = new System.Windows.Forms.Panel();
             this.deskLayout = new System.Windows.Forms.TableLayoutPanel();
             this.deskNews = new System.Windows.Forms.TableLayoutPanel();
@@ -27,6 +31,7 @@
             this.tips = new System.Windows.Forms.ToolTip(this.components);
             this.tmrClock = new System.Windows.Forms.Timer(this.components);
             this.tmrStatus = new System.Windows.Forms.Timer(this.components);
+            this.tmrWidgetTransition = new System.Windows.Forms.Timer(this.components);
             this.lblBrand = new System.Windows.Forms.Label();
             this.lblTitle = new System.Windows.Forms.Label();
             this.lblEdition = new System.Windows.Forms.Label();
@@ -108,6 +113,8 @@
             //
             // tmrStatus
             //
+            this.tmrWidgetTransition.Interval = 200;
+            this.tmrWidgetTransition.Tick += new System.EventHandler(this.tmrWidgetTransition_Tick);
             this.tmrStatus.Interval = 2000;
             this.tmrStatus.Tick += new System.EventHandler(this.tmrStatus_Tick);
             //
@@ -659,9 +666,18 @@
             this.statusMain.SizingGrip = false;
             this.statusMain.TabIndex = 3;
             this.statusMain.Name = "statusMain";
+            this.btnLayout.Name = "btnLayout";
+            this.btnLayout.Text = "Paneli düzenle   Ctrl+D";
+            this.btnLayout.DisplayStyle = System.Windows.Forms.ToolStripItemDisplayStyle.Text;
+            this.btnLayout.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Bold);
+            this.btnLayout.BackColor = System.Drawing.Color.FromArgb(222, 237, 247);
+            this.btnLayout.ForeColor = System.Drawing.Color.FromArgb(24, 73, 129);
+            this.btnLayout.Padding = new System.Windows.Forms.Padding(8, 0, 8, 0);
+            this.btnLayout.Click += new System.EventHandler(this.btnLayout_Click);
             this.statusMain.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
                 this.lblDbStatus,
                 this.btnDbTest,
+                this.btnLayout,
                 this.lblVizStatus,
                 this.btnGuide});
             //
@@ -758,6 +774,21 @@
             this.deskVisuals.Controls.Add(this._sponsor, 0, 1);
             this._sponsor.Margin = new System.Windows.Forms.Padding(3);
             this.tabYonetim.Visible = false;
+            this.panelStudio.Name = "panelStudio";
+            this.panelStudio.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.panelStudio.Size = new System.Drawing.Size(1280, 658);
+            this.panelStudio.Visible = false;
+            this.customDesk.Name = "customDesk";
+            this.customDesk.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.customDesk.Size = new System.Drawing.Size(1280, 658);
+            this.customDesk.AutoScroll = true;
+            this.customDesk.BackColor = System.Drawing.Color.FromArgb(204, 215, 222);
+            this.customDesk.Visible = false;
+            this.customDesk.Controls.Add(this.widgetPlane);
+            this.widgetPlane.Name = "widgetPlane";
+            this.widgetPlane.Location = new System.Drawing.Point(0, 0);
+            this.widgetPlane.Size = new System.Drawing.Size(1280, 658);
+            this.customDesk.SizeChanged += new System.EventHandler(this.customDesk_SizeChanged);
             //
             // MainForm
             //
@@ -773,6 +804,8 @@
             this.WindowState = System.Windows.Forms.FormWindowState.Maximized;
             this.Name = "MainForm";
             this.Controls.Add(this.pnlDesk);
+            this.Controls.Add(this.panelStudio);
+            this.Controls.Add(this.customDesk);
             this.Controls.Add(this.tabYonetim);
             this.Controls.Add(this.pnlSignals);
             this.Controls.Add(this.pnlTop);
@@ -803,6 +836,10 @@
         #endregion
 
         private System.Windows.Forms.Button btnManage;
+        private System.Windows.Forms.ToolStripButton btnLayout;
+        private HaberturkAnakumandaTicker.UI.DashboardStudio panelStudio;
+        private System.Windows.Forms.Panel customDesk;
+        private System.Windows.Forms.Panel widgetPlane;
         private System.Windows.Forms.Panel pnlDesk;
         private System.Windows.Forms.TableLayoutPanel deskLayout;
         private System.Windows.Forms.TableLayoutPanel deskNews;
@@ -811,6 +848,7 @@
         private System.Windows.Forms.ToolTip tips;
         private System.Windows.Forms.Timer tmrClock;
         private System.Windows.Forms.Timer tmrStatus;
+        private System.Windows.Forms.Timer tmrWidgetTransition;
         private System.Windows.Forms.Label lblBrand;
         private System.Windows.Forms.Label lblTitle;
         private System.Windows.Forms.Label lblEdition;

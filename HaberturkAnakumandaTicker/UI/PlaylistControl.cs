@@ -21,6 +21,12 @@ namespace HaberturkAnakumandaTicker.UI
 
         public PlaylistControl() { InitializeComponent(); }
 
+        internal void ShowPanelPreview()
+        {
+            chkListen.Checked = false;
+            lblFeed.Text = "Prova • Dinleyici kapalı";
+        }
+
         public void Initialize(Broadcaster broadcaster)
         {
             _broadcaster = broadcaster;

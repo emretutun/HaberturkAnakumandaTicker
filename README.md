@@ -1,4 +1,4 @@
-﻿# Habertürk Anakumanda Ticker 2026
+# Habertürk Anakumanda Ticker 2026
 
 Bu bir test projesidir gerçekliği bulunmamaktadır.
 
@@ -25,12 +25,75 @@ Ana kumandada solda Ana Bant ve Tobleron, ortada Son Dakika, Birazdan ve Az Sonr
 
 Üst panelde hedef, bağlantı ve katman durumları ile logo komutları bulunur. **TÜMÜNÜ AL (F12)**
 ana bant, son dakika, Tobleron, Az Sonra, sponsor ve Grafikler bölümündeki mod dışı grafikleri alır.
-Yas modu, reklam geçişi ve ayrı köşe logosu komutlarına dokunmaz.
+Bu oturumda VER yapılan özel buton ve widget’ların tanımlı AL adımları da çalışır.
+Yas modu, reklam geçişi ve ayrı köşe logosunun hazır komutları ve director’ları F12’nin dışında kalır.
 **F1** hızlı kullanım kılavuzunu açar. **Alt+1** ile **Alt+7** sırasıyla Ana Bant, Son Dakika, Birazdan, Tobleron, Az Sonra, Sponsor ve Grafikler bölümüne gider. **Alt+8** Yönetim ekranını açar veya kapatır. **Esc** ile kumandaya dönülür.
 
 Uygulama açılışta kayıtlı MySQL ayarlarıyla ve Viz hedefiyle otomatik bağlantı kurmayı dener. Ana katman boşsa V03 yüklenir. Farklı bir ana sahne yüklüyse otomatik bağlantı ona dokunmaz; **Bağlan** düğmesi onay sorar ve V03'ü onun yerine yükler.
 
 Grafik ve logo düğmeleri doğrudan Viz'e komut gönderebilir. Sadece ayrı bir test ortamında kullanın.
+
+### Panel düzeni ve özel butonlar
+
+Repoda `PanelProva.cmd` dosyasını açın veya uygulamayı `--panel-prova` ile başlatın. Bu modda Viz, Newscast ve ticker bağlantıları açılmaz. Hazır kutular pasiftir. Özel butonlar adımlarını alt çubukta gösterir. MySQL düzenlerini okumak ve kaydetmek mümkündür.
+
+1. Normal uygulamada **Ctrl+D** veya **Paneli düzenle** ile taslağı açın. Kutuyu sürükleyin, başka bir kutunun üzerine bırakarak yer değiştirin veya sağ alt köşesinden boyutlandırın. **Gizle** ile çıkardığınız kutuyu soldan geri ekleyebilirsiniz. Gizlenen kutunun mevcut yayın işlemleri sürer.
+2. Boş hücreye sağ tıklayın veya **Özel buton ekle** seçin. Aynı director ile giriş ve ters çıkış için adını yazıp **VER ve AL oluştur** düğmesine basın. Ad, renk ve isterseniz F2–F11 kısayolu verin. Hazır işlev, director, metin, ACTIVE, Shared Memory ve bekleme adımlarını **Adım ekle** ile sıraya koyun. Mevcut satırı düzenlerken adım numarasını taşıyan güncelleme düğmesini kullanın. Son silinen adımı **Silineni geri al** ile kurtarabilirsiniz.
+3. **Viz’den oku** director için isimleri, container işlemlerinde sahne ağacını getirir. Çift tıklayarak veya Enter ile yolu seçin. Kapalı dallar eksik olabilir. **Plugin** için **Pluginleri oku** seçili container üzerindeki FUNCTION listesini sorgular. Plugin ve parametre adlarını elle de yazabilirsiniz. **Komutları gör** yerel biçim kontrolü yapar. Yüklü sahneyi sorgulamak için **Sahneyi doğrula** kullanın. Özel butonlar yalnızca yerel Viz ve beklenen ana sahnede çalışır.
+4. **Geçici uygula** değişiklikleri oturumla sınırlar. **Kaydet ve uygula** ilk kayıtta MySQL'de `panel_layouts` tablosunu oluşturur. Düzen ve butonlar bilgisayar adı ve profil adına göre saklanır. Aynı adla kaydetmek profili günceller. **Varsayılana dön** kayıtları silmeden orijinal ekranı açar. **Esc** taslaktan vazgeçer.
+
+#### Hızlı widget kurulumu
+
+1. **Ctrl+D → Widget ekle** yolunu izleyin veya panelde boş bir yere çift tıklayın. Lokasyon hazır seçili gelir. Canlı, Sosyal medya ve Dijital saat de hazırdır.
+2. Ortada kutunun adını ve varsa başlangıç metnini yazın. Sağdaki gerçek kumanda kutusunda **VER** ve **AL** deneyin. Bu prova Viz’e komut göndermez. Sağda denediğiniz metin başlangıç değerini değiştirmez.
+3. Kendi grafiğiniz için **Kendi metnim** seçin. Ana sahnedeki metin yolunu yazın veya **Viz’den seç** kullanın. Director girerseniz VER ve ters AL birlikte hazırlanır. Alanı boş bırakırsanız yalnızca metni gönderen bir düğme oluşur.
+4. **Panele ekle** ile taslağa dönün. **Geçici uygula** bu oturum içindir. Sonraki açılışta da kullanmak için **Kaydet ve uygula** seçin.
+
+**Gelişmiş tasarım** kutunun mevcut ayarlarıyla ızgarayı açar. **Geri** ile kolay ekrandaki taslağa dönebilirsiniz. Özel adımları, farklı katmanları veya farklı yerleşimleri bulunan kutular doğrudan gelişmiş editörde açılır.
+
+Panel düzeninde **Geri al** veya **Ctrl+Z** ile son 30 taslak değişikliğini geri alabilirsiniz. Gelişmiş widget editörünün ayrı bir geri alma geçmişi ve **Ctrl+Y** ile yineleme özelliği vardır. Metin yazarken alanın kendi kısayolları geçerlidir.
+
+#### Kopyalama ve sahne doğrulama
+
+1. **Ctrl+D** ile düzeni açın. Özel bir widget veya özel buton seçin. **Kopyala** ya da **Ctrl+Shift+D** ilk uygun boş alana bağımsız bir kopya ekler. Hazır kutular tek örnektir. Klavye kısayolu kopyalanmaz.
+2. Kopya başlangıçta aynı Viz hedeflerini kullanır. Örneğin ikinci bir Lokasyon kutusu için **Düzenle** ile adı, metin yolunu ve gerekiyorsa VER ve AL director’larını değiştirin. Özgün kutu değişmez.
+3. Editörde **Sahneyi doğrula** seçili taslağın girişlerini ve iki işlem sırasını kontrol eder. Panel düzenindeki **Viz hedeflerini doğrula** tüm özel kutuları denetler. Ortak hedefler aynı kontrol sırasında tek sorguyu paylaşır. Hatalar raporun başında kutu adı ve ilgili adımla gösterilir. **Esc** ile raporu kapatın.
+4. Denetim yerel Viz’e yalnızca GET gönderir. Sahne yüklemez, animasyon oynatmaz, kayıt veya yayın yapmaz. Katman, sahne adı, tam yol verilmişse klasör, container, okunabilen özellikler, plugin parametreleri ve director denetlenir. IMAGE için yalnızca container kontrol edilir. SHM ve beklemeler kontrol dışıdır. Çevrimdışıyken yalnızca taslağın biçimi kontrol edilir. Olumlu rapor görsel sonucu veya yazma iznini doğrulamaz.
+
+#### Özel çıkışlar ve F12
+
+- Her özel butonun **AL** listesine gereken çıkış adımlarını ekleyin. F12 bir işlemin tersini tahmin etmez. AL listesi boşsa o buton için ek bir komut üretilmez.
+- Yerel Viz’in kabul ettiği VER işleminin çıkışı oturum boyunca bellekte tutulur. Panel değişse bile o sıradaki AL tanımı kullanılır. Elle AL yapıldıysa aynı çıkış yinelenmez. Uygulama yeniden açıldığında önceki oturumun özel çıkışları hatırlanmaz.
+- **F12** Newscast dinlemeyi durdurur, sürmekte olan özel işlem sırasını keser ve standart grafiklerle birlikte bekleyen AL işlemlerini yürütür. Aynı AL sırası bir kez çalışır. Örneğin standart Lokasyon ile özel Lokasyon aynı director’a iki ters oynatma göndermez. Hazır VER işlemleri, köşe logosu, yas ve reklam modu director’ları F12 sırasında atlanır.
+- Bir çıkış hata verirse diğer kutular denenir. Hatalı çıkış sonraki F12’de tamamlanmamış adımdan yeniden denenir. Sahne ve yazma kontrolleri geçerlidir.
+
+#### Lokasyon ve durum takibi
+
+- **Ctrl+D → Widget ekle → Lokasyon** ile V03 metin yolu, giriş ve çıkış tek seferde hazırlanır. Başlangıç metnini ortada düzenleyin. Sağdaki kutuda prova yapabilirsiniz. VER önce metni yazar ve ardından `LOKASYON_VER START` çalıştırır. AL yalnızca `LOKASYON_VER CONTINUE REVERSE` üretir. Prova sırasında Viz’e komut gönderilmez. **Panele ekle → Geçici uygula** ile operatör ekranında deneyin.
+- Yeni metin ve buton kutuları 6×3 hücrede başlar. Eski 8×6 Lokasyon kutuları aynı standart yerleşimdeyse açılışta 6×3 gösterilir. Konumu ve farklı ölçüler korunur. Düzen, veritabanında ancak **Kaydet ve uygula** ile değişir.
+- Tek director için butonu seçin, **Tek director / Ana sahne** alanında adı seçin veya yazın ve **Bağla** düğmesine basın. Giriş ve ters çıkış otomatik eklenir. Diğer katmanlar ve özel sıralar için **Gelişmiş** kullanılabilir.
+- Yerel Viz’e bağlıyken aynı director’ı START ile açıp CONTINUE REVERSE ile kapatan butonlar otomatik izlenir. Zamanı 0,01 saniyeyi aşan ve duraklamış director yayında kabul edilir. İlgili Engine sürümü STATUS yanıtı vermiyorsa TIME kullanılır. Bu gösterge program çıkışındaki görüntüyü doğrulamaz. Bağlantı ve okuma hataları ayrı gösterilir.
+- Farklı giriş ve çıkış director’ları, tek yönlü ya da karışık makrolar için otomatik yayın durumu çıkarılmaz. ACTIVE göstergesi container’ın açık veya kapalı olduğunu bildirir. Denetim ana durum yenilemesinde ve geçişin ilk üç saniyesinde yapılır. Aynı hedefin birden çok göstergesi tek sorguyu paylaşır. Bu izleme Newscast veya MySQL sorgusu yapmaz.
+
+#### Tasarımcının kendi widget’ını oluşturması
+
+1. **Ctrl+D → Widget ekle → Boş tasarımla başla** ekranını açın. **Metin ve buton** örneğiyle başlayın veya soldan bileşen sürükleyin. Seçili bileşeni oklarla taşıyabilir, Shift ve oklarla boyutlandırabilirsiniz.
+2. Metin kutusunu seçin. **Plugin seç** içinde **TEXT** satırı doğrudan `GEOM*TEXT` özelliğidir. **ControlText** ise FUNCTION eklentisidir ve parametre adı gerektirir. Galeride yerel kurulumdaki ikonlar da görünür. Bunların her biri seçili container üzerinde bulunmayabilir.
+3. Katmanı, sahneyi ve container yolunu elle girin. Örneğin ana V03 sahnesinde Lokasyon metninin yolu `$CANLI_LOKASYON$LOKASYON$text`. Bağlı bir Viz’de **Viz’den ağaç oku** ile yol da seçilebilir. **PLUGIN** işleminde **Container üzerindeki pluginleri oku** yalnızca o hedefin FUNCTION yanıtını gösterir.
+4. Örnekte **VER** yalnızca alanları gönderir. Giriş ve çıkış animasyonu gerekiyorsa butona çift tıklayın, VER ve AL adımlarını ekleyin. **VER ile bu widget’taki girişleri gönder** işaretliyse metin, seçim, sayı, kaydırıcı, renk ve görsel alanları eklenme sırasıyla VER adımlarından önce gönderilir. AL girişleri uygulamaz. Birçok bağımsız grup gerekiyorsa ayrı widget’lar oluşturun.
+5. **Önizle** ile operatörün göreceği kutuda deneme yapın. Bu alandaki değişiklikler kaydedilmez ve komutlar Viz’e gönderilmez. **Panele ekle** ile panel taslağına dönün, **Geçici uygula** ile oturumda deneyin. Kalıcı olması için **Kaydet ve uygula** kullanın.
+6. Operatör ekranında toplu VER bulunmuyorsa her girişte **Uygula** görünür. **Aç / Kapat** operatör tıkladığında ACTIVE gönderir. İşaret son seçimi, yanındaki etiket Viz’den okunan durumu gösterir. **Değer oku** bileşeni yalnızca **Oku** ile sorgulanır.
+
+#### Viz yolları ve özel butonlar
+
+- **Sahne / yol** alanı yüklü sahne adını veya `SCENE*/Klasor/Sahne` biçiminde yolu kabul eder. Tam yol yazılırsa klasör de kontrol edilir. Bu alan sahne yüklemez. MAIN için mevcut V03 koruması sürer.
+- **Container / Viz Path** alanına `$Root$Baslik`, `Root$Baslik` veya seçilen katmanla uyumlu `MAIN_SCENE*TREE*$Root$Baslik` yazılabilir. İşlem türü komutun kalanını belirler. Örneğin **Text** için `*GEOM*TEXT` otomatik eklenir.
+- **Plugin** ile örneğin `ControlImage` ve `input` girilebilir. Parametre adını ve kabul ettiği değeri sahnede kontrol edin. Görseller için **Image** işlemi `IMAGE*/HT/Logo` biçiminde yol kullanır ve yalnızca SET destekler. Material için 0–1 arasında RGB veya RGBA, Position, Scaling ve Rotation için boşlukla ayrılmış üç sayı girin.
+- **GET** seçilen özelliğin değerini buton çalıştırıldığında alt çubukta gösterir. **SET** değeri değiştirir. **Komutları gör** iki sırayı komut önizlemesinde gösterir. Hazır işlemler isimleriyle özetlenir.
+- **VER** için en az bir adım ekleyin. **AL** listesine çıkış adımları eklerseniz butonun yanında ayrı AL görünür. Kısayol VER çalıştırır. **Düzene ekle** sonrasında **Geçici uygula** veya **Kaydet ve uygula** seçin. Yeni buton yer kalmazsa en alta eklenir.
+- İkonlar yerel Viz3 kurulumundan okunur. Bulunamayan ikonların yerine simgeler gösterilir. İkonlar işlem türünü temsil eder, ilgili plugin'in sahneye eklenmiş olduğunu göstermez.
+
+Normal uygulamada düzenleme ekranı otomasyonu durdurmaz. İzole denemeler için panel provasını kullanın.
 
 ### Yerel Newscast sitesi
 

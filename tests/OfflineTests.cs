@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -7,14 +7,17 @@ using HaberturkAnakumandaTicker.Models;
 using HaberturkAnakumandaTicker.UI;
 using HaberturkAnakumandaTicker.Viz;
 
-internal static class OfflineTests
+internal static partial class OfflineTests
 {
     [STAThread]
     private static int Main()
     {
         try
         {
-            foreach (var test in new Action[] { DesignerTests.Run, PlaylistTests.Run, NewscastTests.Run, EconomyTests.Run, TickerTests.Run,
+            foreach (var test in new Action[] { DesignerTests.Run, PanelTests.Run, PanelEaseTests.Run, PanelCopyTests.Run, PluginTests.Run,
+                ButtonEaseTests.Run, WidgetDefinitionTests.Run, WidgetStudioTests.Run, WidgetSetupTests.Run, WidgetUndoTests.Run, WidgetFeedback, PanelBrowser, PanelCommands,
+                VerificationTests.Run, WidgetAllOut, WidgetAllOutFailures, WidgetAllOutInterrupt, SceneUiTests,
+                PlaylistTests.Run, NewscastTests.Run, EconomyTests.Run, TickerTests.Run,
                 EconomyDisplay, Protocol, SceneGuards, EmptyLayers, GraphicFeedback, TakeOut, TransitionTimeout, AllOut, InterruptTransition, AzSonra, Sponsor, BistSponsorFlow })
             {
                 test();
@@ -39,6 +42,153 @@ internal static class OfflineTests
         try { action(); }
         catch (VizException ex) when (ex.Message.Contains(expected)) { return; }
         throw new Exception("Beklenen Viz hatası alınmadı: " + expected);
+    }
+
+    private static void WidgetFeedback()
+    {
+        using(var f = new Fixture())
+        {
+            var loc = new PanelTile { Key="button",Title="Lokasyon" };
+            loc.Steps.Add(new PanelStep { Operation="TEXT", Target="$Root$Caption",Value="TEST" });
+            loc.Steps.Add(new PanelStep { Operation="START",Target="LOKASYON_VER" });
+            loc.OutSteps.Add(new PanelStep { Operation="CONTINUE REVERSE",Target="LOKASYON_VER" });
+            var input=WidgetMonitor.Source(loc);
+            Check(input?.Target=="LOKASYON_VER","Director izleme kaynağı");
+            var monitor=new WidgetMonitor();
+            var state=WidgetStatus.Unknown;
+            var copy=WidgetStatus.Unknown;
+            var preview=WidgetStatus.Unknown;
+            monitor.Add(input,s=>state=s,false);
+            monitor.Add(input,s=>copy=s,false);
+            monitor.Add(input,s=>preview=s,true);
+            string path="MAIN_SCENE*STAGE*DIRECTOR*LOKASYON_VER";
+            string status="STOP 0 0";
+            f.Wire.Reply=cmd=>cmd==path+"*STATUS GET" ? status : f.Wire.Handle(cmd);
+            monitor.Refresh(f.B);
+            Check(state==WidgetStatus.Closed && state==copy && preview==WidgetStatus.Preview &&
+                f.Wire.Commands.Count(c=>c==path+"*STATUS GET")==1,"Aynı director için tek GET");
+            monitor.Sent(path+" START");
+            monitor.Refresh(f.B,true);
+            Check(state==WidgetStatus.Entering && monitor.HasTransitions,"İlk kare");
+            status="RUNNING 1.5 0.2";
+            monitor.Refresh(f.B,true);
+            Check(state==WidgetStatus.Entering,"Giriş animasyonu");
+            status="STOP 0 1.500";
+            monitor.Refresh(f.B,true);
+            Check(state==WidgetStatus.OnAir && copy==state && !monitor.HasTransitions,"Geçiş bitişi");
+            monitor.Sent(path+" CONTINUE REVERSE");
+            monitor.Refresh(f.B,true);
+            Check(state==WidgetStatus.Leaving,"İlk çıkış karesi");
+            status="STOP 0 0";
+            monitor.Refresh(f.B,true);
+            Check(state==WidgetStatus.Closed,"Yayından al");
+            status="STOP 0 1.500";
+            monitor.Refresh(f.B);
+            Check(state==WidgetStatus.OnAir,"Harici değişiklik");
+            f.Wire.Main="DIGER";
+            monitor.Refresh(f.B);
+            Check(state==WidgetStatus.Unknown,"Sahne doğrulanmadı");
+            f.Wire.Main=SceneConfig.SceneName;
+            status="STOP 0 NaN";
+            monitor.Refresh(f.B);
+            Check(state==WidgetStatus.Error,"Geçersiz Viz cevabı");
+            status="ERROR unsupported";
+            f.Wire.GraphicTime="1.1";
+            monitor.Refresh(f.B);
+            Check(state==WidgetStatus.OnAir && f.Wire.Commands.Last()==path+"*TIME GET","Eski Viz TIME");
+            var active = new WidgetPart { Kind="TOGGLE",Binding=new PanelStep { Operation="ACTIVE", Target="$Root$A" }};
+            var activeState=WidgetStatus.Unknown;
+            monitor.Add(WidgetMonitor.Source(active),s=>activeState=s,false);
+            f.Wire.Reply=cmd=>cmd.EndsWith("*ACTIVE GET") ? "1" : f.Wire.Handle(cmd);
+            monitor.Refresh(f.B);
+            Check(activeState==WidgetStatus.Active,"ACTIVE kontrolü");
+            Check(f.Wire.Commands.All(VizEngineClient.IsReadCommand),"İzleme sırasında yazma");
+            monitor.Refresh(null);
+            Check(state==WidgetStatus.Offline && activeState==WidgetStatus.Offline,"Bağlantı koptu");
+            loc.OutSteps[0].Target="FARKLI";
+            Check(WidgetMonitor.Source(loc)==null,"Farklı director için hatalı durum");
+            loc.Steps.Clear();
+            loc.Steps.Add(new PanelStep { Operation="HAZIR",Target="LOKASYON VER" });
+            loc.OutSteps[0]=new PanelStep { Operation="HAZIR", Target="LOKASYON AL" };
+            Check(WidgetMonitor.Source(loc)?.Target=="LOKASYON_VER","Hazır işlevin durumu");
+        }
+    }
+
+    private static void PanelBrowser()
+    {
+        using (var f = new Fixture())
+        using (var editor = new ButtonStudio())
+        {
+            f.Wire.Reply = c => c == "MAIN_SCENE*NAME GET" ? SceneConfig.SceneName :
+                c == "MAIN_SCENE*TREE GET" ? "{1 1 Root 1} {1/1 2 Title 0}" :
+                c == "MAIN_SCENE*LOCATION_PATH GET" ? SceneConfig.ScenePath :
+                c == "MAIN_SCENE*TREE*$Root$Title*FUNCTION GET" ? "{1 ControlText}" : "";
+            editor.Open(null,f.B);
+            System.Windows.Forms.Control field(string id) => editor.Controls.Find(id,true).Single();
+            void click(string id) => ((System.Windows.Forms.Button)field(id)).PerformClick();
+            click("pickPLUGIN");
+            field("scene").Text = "SCENE*/"+SceneConfig.ScenePath;
+            click("scan");
+            var tree = (System.Windows.Forms.TreeView)field("tree");
+            Check(tree.Visible && (string)tree.Nodes[0].Nodes[0].Tag=="$Root$Title","Scene Tree");
+            click("closeTree");
+            field("target").Text = "$Root$Title";
+            click("query");
+            Check(((System.Windows.Forms.ComboBox)field("plugin")).Items.Contains("ControlText") &&
+                f.Wire.Commands.All(VizEngineClient.IsReadCommand),"Plugin okuma");
+            var step = new PanelStep {Scene="Wrong/"+SceneConfig.SceneName};
+            try { PanelActions.VerifyScene(f.B,step); throw new Exception("Yanlış klasör kabul edildi"); }
+            catch (InvalidOperationException) { }
+        }
+    }
+
+    private static void PanelCommands()
+    {
+        using (var f = new Fixture())
+        {
+            var tile = new PanelTile { Key="button", Title="Deneme", W=4, H=2 };
+            tile.Steps.Add(new PanelStep { Operation="HAZIR", Target="LOGO VER" });
+            tile.Steps.Add(new PanelStep { Operation="TEXT", Target="Root$Caption", Value="İstanbul" });
+            tile.Steps.Add(new PanelStep { Operation="ACTIVE", Target="Root$Caption", Value="1" });
+            tile.Steps.Add(new PanelStep { Operation="SHM", Target="/ht_ticker_demo/test", Value="12" });
+            tile.Steps.Add(new PanelStep { Operation="SHOW", Target="DEMO", Value="1.5" });
+            tile.Steps.Add(new PanelStep { Operation="START", Target="DEMO" });
+            Action run = () => PanelActions.RunAsync(tile, f.B, System.Threading.CancellationToken.None, i=>{}).GetAwaiter().GetResult();
+            f.B.Viz.ReadOnly = true;
+            Rejected(run, "Salt okunur");
+            Check(f.Wire.Commands.Count == 0, "Salt okunur panel");
+            f.B.Viz.ReadOnly = false;
+            f.Wire.Main = "DIGER";
+            try { run(); throw new Exception("Yanlış sahne kabul edildi"); }
+            catch (VizException) { }
+            Check(f.Wire.Commands.All(VizEngineClient.IsReadCommand), "Yanlış sahneye komut gönderildi");
+            f.Wire.Main = SceneConfig.SceneName;
+            run();
+            var writes = f.Wire.Commands.Where(c => !VizEngineClient.IsReadCommand(c)).ToList();
+            Check(writes.Count == 6 && writes[0].EndsWith("REKLAM_DONUS START") &&
+                writes[1].EndsWith("Root$Caption*GEOM*TEXT SET İstanbul") && writes[2].EndsWith("*ACTIVE SET 1") &&
+                writes[3].Contains("/ht_ticker_demo/test") && writes[4].EndsWith("DEMO SHOW 1.5") &&
+                writes[5].EndsWith("DEMO START"), "Özel buton komut sırası");
+            f.Wire.Commands.Clear();
+            tile.OutSteps.Add(new PanelStep { Operation="ACTIVE",Target="$Root$Caption", Value="0" });
+            tile.OutSteps.Add(new PanelStep { Operation="TEXT",Target="$Root$Caption", Read=true });
+            string answer = null;
+            PanelActions.RunAsync(tile,f.B,System.Threading.CancellationToken.None,i=>{},true,r=>answer=r).GetAwaiter().GetResult();
+            Check(answer!=null && f.Wire.Commands.Where(c=>!VizEngineClient.IsReadCommand(c)).Single().EndsWith("*ACTIVE SET 0"),"AL ve GET");
+            f.Wire.Commands.Clear();
+            f.Wire.Reply = c => c == "MAIN_SCENE*NAME GET" ? SceneConfig.SceneName : "A B A";
+            Check(PanelActions.Directors(f.B,"MAIN_SCENE",out var scene).SequenceEqual(new[]{"A","B"}) &&
+                scene == SceneConfig.SceneName && f.Wire.Commands.All(VizEngineClient.IsReadCommand), "Director listesi");
+            f.Wire.Reply = null;
+            tile.Steps.Insert(0,new PanelStep { Operation="BEKLE", Value="30000" });
+            using (var cancel = new System.Threading.CancellationTokenSource())
+            {
+                var task = PanelActions.RunAsync(tile,f.B,cancel.Token,i=>{});
+                cancel.Cancel();
+                try { task.GetAwaiter().GetResult(); } catch (OperationCanceledException) { }
+                Check(task.IsCanceled && f.Wire.Commands.All(VizEngineClient.IsReadCommand), "İptal sonrası komut");
+            }
+        }
     }
 
     private static void EconomyDisplay()
@@ -357,7 +507,7 @@ internal static class OfflineTests
         }
     }
 
-    private sealed class Fixture : IDisposable
+    internal sealed class Fixture : IDisposable
     {
         internal readonly EngineStream Wire = new EngineStream();
         internal readonly Broadcaster B;
@@ -371,7 +521,7 @@ internal static class OfflineTests
     }
 
     // Komut dizisini ve gerçek protokol ayrıştırıcısını sınar. Soket veya COM açılmaz.
-    private sealed class EngineStream : MemoryStream
+    internal sealed class EngineStream : MemoryStream
     {
         internal readonly List<string> Commands = new List<string>();
         internal string Main = SceneConfig.SceneName, Back = SceneConfig.BackLiveSceneName, Front = "", MainTime = "0", SdTime = "0";

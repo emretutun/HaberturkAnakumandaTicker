@@ -1,6 +1,7 @@
-﻿using System;
+using System;
 using System.ComponentModel;
 using System.Drawing;
+using System.Threading;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Data;
 using HaberturkAnakumandaTicker.UI;
@@ -22,17 +23,32 @@ namespace HaberturkAnakumandaTicker
         private VizTickerManager _ticker;
         private Broadcaster _broadcaster;
         private TobleronController _tobleron;
-        private bool _takingAllOut;
+        private CancellationTokenSource _allOut;
+        private bool _takingAllOut => _allOut != null;
         private bool _dbAvailable;
 
         public MainForm()
         {
             InitializeComponent();
+            InitializeDashboard();
         }
+
+        internal MainForm(bool previewOnly) : this() { _previewOnly = previewOnly; }
 
         private void MainForm_Load(object sender, EventArgs e)
         {
             if (DesignMode || LicenseManager.UsageMode == LicenseUsageMode.Designtime || _broadcaster != null) return;
+            if (_previewOnly)
+            {
+                Text = "Panel provası   •   Viz ve Newscast bağlantıları kapalı";
+                lblConnState.Text = "PROVA • Viz kapalı";
+                lblDbStatus.Text = "Panel provası";
+                playlistControl.ShowPanelPreview();
+                btnDbTest.Enabled = cmbHost.Enabled = btnConnect.Enabled = btnAllOut.Enabled = false;
+                pnlDesk.Enabled = btnManage.Enabled = btnLogoIn.Enabled = btnLogoOut.Enabled = btnLogoReklam.Enabled = false;
+                RestorePanel();
+                return;
+            }
 
             // Açılışta yalnızca yerel test hedefi seçili. Elle kapatılan izni komutlar geri açamaz.
             _viz.ReadOnly = false;
@@ -66,6 +82,7 @@ namespace HaberturkAnakumandaTicker
             tmrClock_Tick(this, EventArgs.Empty);
             tmrClock.Start();
             TestDb(false);
+            if (_dbAvailable) RestorePanel();
         }
 
         protected override void OnFormClosing(FormClosingEventArgs e)
@@ -78,7 +95,11 @@ namespace HaberturkAnakumandaTicker
 
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
+            _sequence?.Cancel();
+            _allOut?.Cancel();
             tmrStatus.Stop();
+            tmrWidgetTransition.Stop();
+            _monitor.Clear();
             playlistControl.PauseListener();
             tmrClock.Stop();
             if (_tobleron != null) _tobleron.Dispose();
@@ -95,6 +116,7 @@ namespace HaberturkAnakumandaTicker
         protected override void OnShown(EventArgs e)
         {
             base.OnShown(e);
+            if (_previewOnly) { btnLayout_Click(this, EventArgs.Empty); return; }
             if (_broadcaster == null || DesignMode) return;
             Connect(false);
             playlistControl.StartListening(() => !_takingAllOut && btnConnect.Enabled && !IsDisposed);
@@ -190,8 +212,15 @@ namespace HaberturkAnakumandaTicker
         {
             if (VizEngineClient.IsReadCommand(command)) return;
             string text = DateTime.Now.ToString("HH:mm:ss") + "  " + command + "  →  " + (answer == "" ? "OK" : answer);
-            if (InvokeRequired) BeginInvoke((Action)(() => lblVizStatus.Text = text));
-            else lblVizStatus.Text = text;
+            void Report()
+            {
+                if (IsDisposed || Disposing) return;
+                lblVizStatus.Text = text;
+                if (!answer.TrimStart().StartsWith("ERROR",StringComparison.OrdinalIgnoreCase) &&
+                    _monitor.Sent(command)) tmrWidgetTransition.Start();
+            }
+            if (InvokeRequired) BeginInvoke((Action)Report);
+            else Report();
         }
 
         // ------------------------------------------------------------------ logo (doğrudan engine komutu)
@@ -207,6 +236,7 @@ namespace HaberturkAnakumandaTicker
         /// <summary>F12: ekrandaki her şeyi al (yas modu ve reklam geçişi hariç).</summary>
         protected override bool ProcessCmdKey(ref Message msg, Keys keyData)
         {
+            if (PanelShortcut(keyData)) return true;
             if (_broadcaster != null && keyData == Keys.F1)
             {
                 ShowGuide();
@@ -224,7 +254,9 @@ namespace HaberturkAnakumandaTicker
                 if (index >= 0 && index < sections.Length)
                 {
                     if (tabYonetim.Visible) ToggleManagement();
-                    pnlDesk.ScrollControlIntoView(sections[index]);
+                    if (!sections[index].Visible) { lblVizStatus.Text = "Bu kutu etkin düzende gizli."; return true; }
+                    if (_profile == null) pnlDesk.ScrollControlIntoView(sections[index]);
+                    else customDesk.ScrollControlIntoView(sections[index]);
                     sections[index].Select();
                     return true;
                 }
@@ -245,12 +277,24 @@ namespace HaberturkAnakumandaTicker
         private async void TakeAllOut()
         {
             if (_takingAllOut) return;
-            _takingAllOut = true;
+            _allOut = new CancellationTokenSource();
+            _sequence?.Cancel();
             playlistControl.PauseListener();
             Cursor = Cursors.WaitCursor;
-            try { await _broadcaster.TakeAllOutAsync(_tobleron.TakeOut); }
+            try
+            {
+                await _broadcaster.TakeAllOutAsync(_tobleron.TakeOut, _allOut.Token);
+                lblVizStatus.Text = "F12   •   Standart grafikler ve etkin özel çıkışlar işlendi.";
+            }
+            catch (OperationCanceledException) when (_allOut.IsCancellationRequested) { return; }
             catch (Exception ex) { Ui.Error(ex); }
-            finally { Cursor = Cursors.Default; _takingAllOut = false; }
+            finally
+            {
+                _allOut.Dispose();
+                _allOut = null;
+                if (!IsDisposed) Cursor = Cursors.Default;
+            }
+            if (IsDisposed || Disposing) return;
             RefreshStatus();
             _graphics.RefreshStates(false);
             _azSonra.RefreshState();
@@ -276,6 +320,7 @@ namespace HaberturkAnakumandaTicker
             try { st = _broadcaster?.ReadLayerStates(); }
             catch (VizException ex) { lblVizStatus.Text = "Viz durumu okunamadı: " + ex.Message; }
             if (refreshGraphics) _graphics.RefreshStates(false, st != null);
+            RefreshWidgetStatus(false,st!=null);
 
             bool ready = st != null && _broadcaster.IsReady && !_viz.ReadOnly;
             playlistControl.SetTargetReady(ready && _viz.IsLocal && btnConnect.Enabled);
@@ -327,7 +372,7 @@ namespace HaberturkAnakumandaTicker
         private void ToggleManagement()
         {
             bool opening = !tabYonetim.Visible;
-            pnlDesk.Visible = !opening;
+            ShowDashboard(!opening);
             tabYonetim.Visible = opening;
             btnManage.Text = opening ? "Kumanda   Esc" : "Yönetim   Alt+8";
             ReloadWorkspace();

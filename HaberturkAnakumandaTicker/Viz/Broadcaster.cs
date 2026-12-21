@@ -17,6 +17,7 @@ namespace HaberturkAnakumandaTicker.Viz
     {
         public VizEngineClient Viz { get; private set; }
         public VizTickerManager Ticker { get; private set; }
+        internal PanelExits PanelExits { get; } = new PanelExits();
 
         public Broadcaster(VizEngineClient viz, VizTickerManager ticker)
         {
@@ -363,6 +364,26 @@ namespace HaberturkAnakumandaTicker.Viz
             return "MAIN_SCENE*STAGE*DIRECTOR*" + director + " " + verb;
         }
 
+        // A custom widget may play the same director as the standard graphics panel.
+        // Keep the first-frame protection in sync even if the two controls are used together.
+        internal void PanelDirectorSent(PanelStep step)
+        {
+            if (step.Layer != "MAIN_SCENE" || (step.Operation != "START" && step.Operation != "CONTINUE REVERSE")) return;
+            foreach (var g in SceneConfig.Graphics)
+            {
+                if (g.IsMode) continue;
+                bool entering = step.Operation == "START";
+                if (g.OutDirectors != null && entering && Array.IndexOf(g.OutDirectors,step.Target) >= 0)
+                    entering = false;
+                else if (Array.IndexOf(g.InDirectors,step.Target) < 0) continue;
+                if (g.OutDirectors == null)
+                    _graphicTransitions[g.Key] = new GraphicTransition { Target = entering };
+                else if (entering) _onAirFlags.Add(g.Key);
+                else _onAirFlags.Remove(g.Key);
+                if (!entering) PanelExits.GraphicRemoved(g, DirectorCmd(step.Target,step.Operation));
+            }
+        }
+
         private bool DirectorStarted(string director)
         {
             double t;
@@ -412,21 +433,22 @@ namespace HaberturkAnakumandaTicker.Viz
         }
 
         /// <summary>Grafiği alır (ekranda değilse bir şey göndermez).</summary>
-        public void GraphicOut(SceneConfig.GraphicDef g)
+        public void GraphicOut(SceneConfig.GraphicDef g) => GraphicOut(g, null);
+
+        private void GraphicOut(SceneConfig.GraphicDef g, HashSet<string> sent)
         {
             EnsureEngine();
             EnsureRemoteIpsLocal();
             if (!GraphicRequestedOn(g)) return;
-            if (g.OutDirectors != null)
+            foreach (var director in g.OutDirectors ?? g.InDirectors)
             {
-                foreach (var d in g.OutDirectors) Viz.Send(DirectorCmd(d, "START"));
-                _onAirFlags.Remove(g.Key);
+                string command = DirectorCmd(director, g.OutDirectors == null ? "CONTINUE REVERSE" : "START");
+                Viz.Send(command);
+                sent?.Add(command);
+                if (Viz.IsLocal) PanelExits.GraphicRemoved(g, command);
             }
-            else
-            {
-                foreach (var d in g.InDirectors) Viz.Send(DirectorCmd(d, "CONTINUE REVERSE"));
-                _graphicTransitions[g.Key] = new GraphicTransition { Target = false };
-            }
+            if (g.OutDirectors != null) _onAirFlags.Remove(g.Key);
+            else _graphicTransitions[g.Key] = new GraphicTransition { Target = false };
             RaiseLog(g.Label + " alındı");
         }
 
@@ -444,10 +466,12 @@ namespace HaberturkAnakumandaTicker.Viz
         /// Modlara (yas modu, reklam geçişi) dokunmaz. Bir adım hata verse de diğerleri denenir;
         /// hatalar toplanıp tek VizException olarak fırlatılır.
         /// </summary>
-        public async Task TakeAllOutAsync(Action tobleronOut)
+        public async Task TakeAllOutAsync(Action tobleronOut, CancellationToken cancel = default(CancellationToken))
         {
+            cancel.ThrowIfCancellationRequested();
             EnsureEngine();
             var errors = new List<string>();
+            var sent = new HashSet<string>();
             Action<string, Action> step = (name, a) =>
             {
                 if (!Viz.IsConnected) { errors.Add(name + ": Viz bağlantısı kesildi."); return; }
@@ -464,8 +488,9 @@ namespace HaberturkAnakumandaTicker.Viz
             {
                 if (g.IsMode) continue;
                 var graphic = g;
-                step(g.Label, () => GraphicOut(graphic));
+                step(g.Label, () => GraphicOut(graphic, sent));
             }
+            await PanelExits.RemoveAllAsync(this, sent, errors, cancel);
             try { await sdOut; }
             catch (Exception ex) { errors.Add("Son dakika: " + ex.Message); }
             RaiseLog(errors.Count == 0 ? "Tümü alındı" : "Tümünü al işlemi tamamlanamadı (" + errors.Count + " hata)");
@@ -614,7 +639,7 @@ namespace HaberturkAnakumandaTicker.Viz
             get { return _sponsor == null ? 0 : _sponsor.Seconds - _sponsorTimer.Elapsed.TotalSeconds; }
         }
 
-        private string LayerSceneName(string scene)
+        internal string LayerSceneName(string scene)
         {
             if (!Viz.IsConnected) throw new VizException("Viz bağlantısı yok. Katman durumu okunamadı.");
             string query = scene + "*NAME GET";
@@ -782,7 +807,7 @@ namespace HaberturkAnakumandaTicker.Viz
         }
 
         /// <summary>Sahnedeki reji/reklam IP alanlarının tamamı yerel olmalı.</summary>
-        private void EnsureRemoteIpsLocal()
+        internal void EnsureRemoteIpsLocal()
         {
             foreach (var path in SceneConfig.RemoteIpFieldPaths)
             {
