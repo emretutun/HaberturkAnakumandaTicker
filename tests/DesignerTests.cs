@@ -33,7 +33,9 @@ internal static class DesignerTests
             var quick = Find<QuickBroadcastControl>(main, "quickSonDakika");
             Check(quick.Mode == QuickMode.SonDakika &&
                 Find<QuickBroadcastControl>(main, "quickBirazdan").Mode == QuickMode.Birazdan, "Hızlı yayın türleri");
-            Check(Find<MessageCrudControl>(admin, "msgSdCift").MessageType == MessageType.SD_CIFT, "SD Çift liste türü");
+            Check(Find<MessageCrudControl>(admin, "msgSdKj").MessageType == MessageType.SD_KJ, "SD KJ liste türü");
+            foreach (var removed in new[] { "rbCift", "msgSdCift", "tpSdCift", "pnlSdCift" })
+                Check(form.Controls.Find(removed, true).Length == 0, removed + " kaldırılmadı");
 
             var playlist = Find<PlaylistControl>(main, "playlistControl");
             playlist.SetDatabaseAvailable(false);

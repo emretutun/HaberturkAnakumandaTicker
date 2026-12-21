@@ -48,7 +48,7 @@ namespace HaberturkAnakumandaTicker.Data
         {
             skipped = "";
             var messages = Query(SelectSql + " WHERE message_type = @type AND " + Playable +
-                (type == MessageType.MAIN ? ActiveCategory : "") + " ORDER BY sort_order, id",
+                (type == MessageType.MAIN ? ActiveCategory : " ORDER BY sort_order, id"),
                 cmd => cmd.Parameters.AddWithValue("@type", type.ToString()));
             if (type != MessageType.MAIN) return messages;
             return SelectAutomatic(categories ?? new CategoryRepository().GetAll(true), messages, out skipped);
@@ -58,7 +58,8 @@ namespace HaberturkAnakumandaTicker.Data
         internal static List<TickerMessage> SelectAutomatic(IEnumerable<Category> categories,
             IEnumerable<TickerMessage> playable, out string skipped)
         {
-            var byCategory = playable.ToLookup(m => m.CategoryId);
+            var byCategory = playable.OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
+                .ToLookup(m => m.CategoryId);
             var result = new List<TickerMessage>();
             var missing = new List<string>();
             foreach (var c in categories.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
@@ -241,7 +242,7 @@ namespace HaberturkAnakumandaTicker.Data
                 using (var r = cmd.ExecuteReader())
                 {
                     while (r.Read())
-                        list.Add(Map(r));
+                        if (r.GetString("message_type") != "SD_CIFT") list.Add(Map(r));
                 }
             }
             return list;

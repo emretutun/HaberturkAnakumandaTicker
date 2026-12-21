@@ -15,6 +15,14 @@ Uygulama Viz Engine'e gerçek komutlar gönderir. Canlı yayında kullanmayın.
    ortamında ht_ticker_db.sql dosyasını MySQL Workbench'te açıp tamamını
    çalıştırın. Bu işlem ht_ticker veritabanını ve örnek kayıtları oluşturur.
    Mevcut bir veritabanında bu dosyayı yeniden çalıştırmayın.
+   Newscast provası için newscast_demo.sql çalıştırın. Bu dosya üç
+   kapalı test kaydı ekler. Mevcut kayıtlara dokunmaz.
+   Sponsor provası için ardından bist_demo.sql çalıştırın. ht_ticker zaten
+   kuruluysa yalnızca bist_demo.sql yeterlidir. Mevcut fiyatlar korunur.
+   Yönetim > BIST 100 ekranında kayıt seçip Kaydet ve sırala düğmesine
+   basın. Yayın Sırası alanından sponsor önizlemesini seçin. Kumandada
+   SPONSOR VER veya sponsor satırına çift tıklama onaysız oynatır.
+   Örnek verileri canlı yayında kullanmayın.
 
 3. VIA arşivleri ayrı verilen sahne_arsivleri klasöründedir. Test ortamının
    Graphic Hub'ına haberturkticker.via arşivini klasör yapısını koruyarak
@@ -34,11 +42,19 @@ Uygulama Viz Engine'e gerçek komutlar gönderir. Canlı yayında kullanmayın.
 3. Viz bağlantısı otomatik denenir. Gerekirse üstteki Bağlan düğmesini kullanın.
    Ana katman boşsa uygulama V03 sahnesini yükler. Başka bir sahne varsa
    otomatik bağlantı dokunmaz. Bağlan düğmesi onay sorar ve V03'ü yükler.
-4. Ana Bant'ta “Örnek: 10 genel + 3 spor + 3 dünya” şablonunu seçin.
-   “Listele ve seç” düğmesine basın. Liste boşsa tarih aralığına kurulum
-   gününü ekleyin. Haberleri kontrol edip sırayla “Listeyi gönder” ve
-   “ANA BANDI VER” düğmelerine basın.
-   Test çıkışını kontrol edin. Bitirmek için “ANA BANDI AL” düğmesine basın.
+4. Ana bant haberlerini kontrol edin. ANA BANDI VER ile başlatın.
+   Her kategorinin en yeni haberi önce gelir. AL ile durdurun.
+5. Prova sitesi için ASP.NET Core Runtime 8 gerekir. derlenmis_uygulama
+   içindeki NewscastTest\NewscastTest.exe dosyasını açın ve tarayıcıda
+   http://127.0.0.1:5080 adresine gidin. Kapatmak için konsolda Ctrl+C.
+   Newscast dinle başlangıçta açıktır. TCP 127.0.0.1:5000 üzerinden
+   bildirim geldiğinde anakumanda yerel ht_ticker veritabanında
+   tbl_son_dakika_state tablosundaki is_debug=1 kayıtlarını izler.
+   status=1 otomatik VER, status=0 otomatik AL anlamına gelir.
+   Elle SQL değişikliği yaparsanız sitede Tekrar bildir düğmesine basın.
+   Bildirimin alınması görüntünün çıktığını doğrulamaz. Prova bitince
+   durumları sıfırlayın. F12 dinlemeyi de kapatır. Dinlemeyi yeniden
+   açtığınızda aktif kayıtlar tekrar ekrana gelebilir.
 
 KISAYOLLAR
 

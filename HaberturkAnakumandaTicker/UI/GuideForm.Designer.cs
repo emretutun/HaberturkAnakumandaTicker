@@ -103,7 +103,7 @@
             this.lblStep2Title.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
             this.lblStep2Title.Location = new System.Drawing.Point(70, 156);
             this.lblStep2Title.Size = new System.Drawing.Size(594, 25);
-            this.lblStep2Title.Text = "Ana Bant listesini hazırlayın";
+            this.lblStep2Title.Text = "Ana bandı yönetin";
             this.lblStep2Title.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             this.lblStep2Title.UseMnemonic = false;
             this.lblStep2Title.Name = "lblStep2Title";
@@ -114,7 +114,7 @@
             this.lblStep2Text.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
             this.lblStep2Text.Location = new System.Drawing.Point(70, 182);
             this.lblStep2Text.Size = new System.Drawing.Size(586, 48);
-            this.lblStep2Text.Text = "Tarih aralığı ve şablon seçin. “Listele ve seç” ile haberleri kontrol edin. Sırayla “Listeyi gönder” ve “ANA BANDI VER” düğmelerine basın.";
+            this.lblStep2Text.Text = "ANA BANDI VER haberleri başlatır. Newscast dinle TCP 5000 bildirimlerini alır. Prova sitesi 127.0.0.1:5080 üzerinde çalışır. F12 dinlemeyi durdurur.";
             this.lblStep2Text.TextAlign = System.Drawing.ContentAlignment.TopLeft;
             this.lblStep2Text.UseMnemonic = false;
             this.lblStep2Text.Name = "lblStep2Text";

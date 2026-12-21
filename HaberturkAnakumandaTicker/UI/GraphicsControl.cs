@@ -16,6 +16,7 @@ namespace HaberturkAnakumandaTicker.UI
             public readonly Button In;
             public readonly Button Out;
             public readonly TextBox Text;
+            public bool InTransition;
 
             public Card(string key, Label state, Button takeIn, Button takeOut, TextBox text = null)
             {
@@ -98,27 +99,47 @@ namespace HaberturkAnakumandaTicker.UI
         }
 
         /// <summary>Yalnızca durumu ve gerekirse boş alanların sahnedeki metinlerini okur.</summary>
-        public void RefreshStates(bool readTexts)
+        public void RefreshStates(bool readTexts, bool sceneAvailable = true)
+        {
+            RefreshCards(readTexts, false, sceneAvailable);
+        }
+
+        private void tmrTransition_Tick(object sender, EventArgs e)
+        {
+            RefreshCards(false, true, true);
+        }
+
+        private void RefreshCards(bool readTexts, bool transitionsOnly, bool sceneAvailable)
         {
             if (_broadcaster == null) return;
+            bool pending = false;
             foreach (var card in _cards)
             {
-                bool connected = _broadcaster.Viz.IsConnected;
-                bool on = false;
+                if (transitionsOnly && !card.InTransition) continue;
+                Broadcaster.GraphicState state;
                 try
                 {
-                    on = _broadcaster.IsGraphicOn(card.Definition);
-                    if (readTexts && card.Text != null && string.IsNullOrWhiteSpace(card.Text.Text))
+                    state = sceneAvailable ? _broadcaster.ReadGraphicState(card.Definition) : Broadcaster.GraphicState.Unknown;
+                    if (sceneAvailable && readTexts && card.Text != null && string.IsNullOrWhiteSpace(card.Text.Text))
                         card.Text.Text = _broadcaster.ReadGraphicText(card.Definition);
                 }
                 catch (VizException)
                 {
-                    connected = false;
+                    state = Broadcaster.GraphicState.Unknown;
                 }
 
-                if (!connected || !on)
+                card.InTransition = state == Broadcaster.GraphicState.Entering ||
+                    state == Broadcaster.GraphicState.Leaving;
+                if (card.InTransition)
                 {
-                    card.State.Text = connected ? "●  Kapalı" : "●  Bilinmiyor";
+                    pending = true;
+                    card.State.Text = "●  Geçişte";
+                    card.State.ForeColor = Color.FromArgb(133, 77, 14);
+                    card.State.BackColor = Color.FromArgb(255, 246, 223);
+                }
+                else if (state != Broadcaster.GraphicState.On)
+                {
+                    card.State.Text = state == Broadcaster.GraphicState.Off ? "●  Kapalı" : "●  Bilinmiyor";
                     card.State.ForeColor = Color.FromArgb(82, 102, 125);
                     card.State.BackColor = Color.FromArgb(241, 244, 248);
                 }
@@ -135,6 +156,7 @@ namespace HaberturkAnakumandaTicker.UI
                     card.State.BackColor = Color.FromArgb(253, 236, 239);
                 }
             }
+            tmrTransition.Enabled = pending;
         }
 
         private void Run(Action action)

@@ -30,8 +30,7 @@ namespace HaberturkAnakumandaTicker.Viz
                 if (cat.TooFewMessages(items.Count()))
                     throw new InvalidOperationException(cat.Title + " için en az " + Category.MinPerTaggedCategory + " haber gerekli.");
                 bool first = true;
-                // Kategori içindeki sıra, verilen listenin sırası (DB'den Gönder: sort_order,
-                // Yayın Listesi: en yeni önce). Burada yeniden sıralanmıyor.
+                // SelectAutomatic her kategoride en yeni haberi öne alır.
                 foreach (var m in items)
                 {
                     if (m.MessageType != MessageType.MAIN)
@@ -49,7 +48,7 @@ namespace HaberturkAnakumandaTicker.Viz
             return groups;
         }
 
-        /// <summary>Tek template'li tipler (SD_TEK, BIRAZDAN, SD_CIFT, SD_KJ).</summary>
+        /// <summary>Tek template'li tipler (SD_TEK, BIRAZDAN, SD_KJ).</summary>
         public static List<TickerGroup> BuildSimple(MessageType type, IEnumerable<TickerMessage> playable)
         {
             var def = SceneConfig.For(type);

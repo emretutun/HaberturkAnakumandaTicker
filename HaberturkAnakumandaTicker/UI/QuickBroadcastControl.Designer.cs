@@ -40,7 +40,6 @@
             this.lblOnAir = new System.Windows.Forms.Label();
             this.rbTek = new System.Windows.Forms.RadioButton();
             this.rbKj = new System.Windows.Forms.RadioButton();
-            this.rbCift = new System.Windows.Forms.RadioButton();
             this.lblModeHint = new System.Windows.Forms.Label();
             this.lblText1 = new System.Windows.Forms.Label();
             this.txtText1 = new System.Windows.Forms.TextBox();
@@ -126,20 +125,6 @@
             this.rbKj.Size = new System.Drawing.Size(102, 21);
             this.rbKj.TabIndex = 3;
             this.rbKj.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
-            //
-            // rbCift
-            //
-            this.rbCift.Cursor = System.Windows.Forms.Cursors.Hand;
-            this.rbCift.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(23)))), ((int)(((byte)(43)))), ((int)(((byte)(67)))));
-            this.rbCift.TabStop = false;
-            this.rbCift.Text = "Büyük çift satır";
-            this.rbCift.UseVisualStyleBackColor = true;
-            this.rbCift.Name = "rbCift";
-            this.rbCift.Anchor = (System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left);
-            this.rbCift.Location = new System.Drawing.Point(201, 30);
-            this.rbCift.Size = new System.Drawing.Size(125, 21);
-            this.rbCift.TabIndex = 4;
-            this.rbCift.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
             //
             // lblModeHint
             //
@@ -494,7 +479,6 @@
             this.Controls.Add(this.txtText1);
             this.Controls.Add(this.lblText1);
             this.Controls.Add(this.lblModeHint);
-            this.Controls.Add(this.rbCift);
             this.Controls.Add(this.rbKj);
             this.Controls.Add(this.rbTek);
             this.Controls.Add(this.lblOnAir);
@@ -508,7 +492,6 @@
             this.Size = new System.Drawing.Size(410, 274);
             this.rbTek.CheckedChanged += new System.EventHandler(this.rbType_CheckedChanged);
             this.rbKj.CheckedChanged += new System.EventHandler(this.rbType_CheckedChanged);
-            this.rbCift.CheckedChanged += new System.EventHandler(this.rbType_CheckedChanged);
             this.txtText1.TextChanged += new System.EventHandler(this.draft_TextChanged);
             this.txtText2.TextChanged += new System.EventHandler(this.draft_TextChanged);
             this.btnSave.Click += new System.EventHandler(this.btnSave_Click);
@@ -533,7 +516,6 @@
         private System.Windows.Forms.Label lblOnAir;
         private System.Windows.Forms.RadioButton rbTek;
         private System.Windows.Forms.RadioButton rbKj;
-        private System.Windows.Forms.RadioButton rbCift;
         private System.Windows.Forms.Label lblModeHint;
         private System.Windows.Forms.Label lblText1;
         private System.Windows.Forms.TextBox txtText1;

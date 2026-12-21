@@ -55,6 +55,7 @@ namespace HaberturkAnakumandaTicker.Viz
             Viz.Disconnect();
             Viz.SetHost(host);
             _onAirFlags.Clear();
+            _graphicTransitions.Clear();
             _azSonraOutUtc = DateTime.MinValue;
             _azSonraEntering = false;
         }
@@ -87,6 +88,7 @@ namespace HaberturkAnakumandaTicker.Viz
             string current = LayerSceneName("MAIN_SCENE");
             if (current == SceneConfig.SceneName) return;
             _onAirFlags.Clear();
+            _graphicTransitions.Clear();
             if (current != "" && !replaceOther) throw WrongScene(current);
             EnsureWriteAccess();
             Viz.Send("RENDERER SET_OBJECT SCENE*" + SceneConfig.ScenePath);
@@ -152,11 +154,6 @@ namespace HaberturkAnakumandaTicker.Viz
                     GoLayer(SceneConfig.LayerMain, SceneConfig.MainLayerStopsByTime, SceneConfig.StopBirazdan); break;
                 case MessageType.SD_KJ:
                     await MoveSonDakikaAsync(SceneConfig.StopSdKj); break;
-                case MessageType.SD_CIFT:
-                    // Giriş animasyonunu sahne tobleronStatus'a göre seçiyor (SonDkCiftWithTobIn / WithoutTobIn)
-                    Viz.SetText(SceneConfig.TobleronStatusPath,
-                        WaitForStop(SceneConfig.LayerTobleron, SceneConfig.TobleronLayerStopsByTime) == SceneConfig.StopTobleron ? "ON" : "OFF");
-                    await MoveSonDakikaAsync(SceneConfig.StopSdCift); break;
             }
         }
 
@@ -189,7 +186,6 @@ namespace HaberturkAnakumandaTicker.Viz
                 case MessageType.SD_TEK: return SceneConfig.StopSdTek;
                 case MessageType.BIRAZDAN: return SceneConfig.StopBirazdan;
                 case MessageType.SD_KJ: return SceneConfig.StopSdKj;
-                case MessageType.SD_CIFT: return SceneConfig.StopSdCift;
                 default: throw new ArgumentOutOfRangeException(nameof(type));
             }
         }
@@ -258,7 +254,7 @@ namespace HaberturkAnakumandaTicker.Viz
             throw new VizException(layer + " geçişi doğrulanamadı. Beklenen durak: " + (target ?? "geçerli bir durak"));
         }
 
-        // KJ ile SD Çift arasındaki 8 saniyelik animasyon sırasında UI, F12, sponsor ve
+        // Son dakika katmanındaki animasyon sırasında UI, F12, sponsor ve
         // Tobleron zamanlayıcıları çalışmaya devam etmeli. COM çağrıları UI iş parçacığında kalır.
         private async Task MoveSonDakikaAsync(string target, string expected = null, bool allOut = false)
         {
@@ -310,6 +306,43 @@ namespace HaberturkAnakumandaTicker.Viz
 
         /// <summary>AL'ı ayrı director olan grafiklerin (sol üst yazı) ekranda olup olmadığı; engine'den okunamıyor.</summary>
         private readonly HashSet<string> _onAirFlags = new HashSet<string>();
+
+        // START'ın ilk karesinde zaman hâlâ sıfır, ters oynatırken ise bir süre pozitiftir.
+        private sealed class GraphicTransition
+        {
+            internal bool Target;
+            internal readonly Stopwatch Elapsed = Stopwatch.StartNew();
+        }
+
+        private readonly Dictionary<string, GraphicTransition> _graphicTransitions =
+            new Dictionary<string, GraphicTransition>();
+
+        internal enum GraphicState { Unknown, Off, Entering, On, Leaving }
+
+        internal GraphicState ReadGraphicState(SceneConfig.GraphicDef g)
+        {
+            if (!Viz.IsConnected)
+            {
+                _graphicTransitions.Clear();
+                return GraphicState.Unknown;
+            }
+            bool on = IsGraphicOn(g);
+            GraphicTransition pending;
+            if (_graphicTransitions.TryGetValue(g.Key, out pending))
+            {
+                if (pending.Target != on && pending.Elapsed.ElapsedMilliseconds < 3000)
+                    return pending.Target ? GraphicState.Entering : GraphicState.Leaving;
+                _graphicTransitions.Remove(g.Key);
+            }
+            return on ? GraphicState.On : GraphicState.Off;
+        }
+
+        // İlk karede AL veya çıkış sırasında VER gelirse önceki hedefi değiştirebilmeliyiz.
+        private bool GraphicRequestedOn(SceneConfig.GraphicDef g)
+        {
+            var state = ReadGraphicState(g);
+            return state == GraphicState.On || state == GraphicState.Entering;
+        }
 
         /// <summary>Yalnızca engine bağlantısı (TickerService kapalı olsa da çalışır), yazma izni ve sahne.</summary>
         internal void EnsureEngine(bool loadMissingMain = false)
@@ -371,9 +404,10 @@ namespace HaberturkAnakumandaTicker.Viz
             }
             if (g.ContentPath != null)
                 Viz.Send("MAIN_SCENE*TREE*$" + g.ContentPath + "*ACTIVE SET 1");
-            if (IsGraphicOn(g)) return;
+            if (GraphicRequestedOn(g)) return;
             foreach (var d in g.InDirectors) Viz.Send(DirectorCmd(d, "START"));
             if (g.OutDirectors != null) _onAirFlags.Add(g.Key);
+            else _graphicTransitions[g.Key] = new GraphicTransition { Target = true };
             RaiseLog(g.Label + " verildi");
         }
 
@@ -382,7 +416,7 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             EnsureEngine();
             EnsureRemoteIpsLocal();
-            if (!IsGraphicOn(g)) return;
+            if (!GraphicRequestedOn(g)) return;
             if (g.OutDirectors != null)
             {
                 foreach (var d in g.OutDirectors) Viz.Send(DirectorCmd(d, "START"));
@@ -391,6 +425,7 @@ namespace HaberturkAnakumandaTicker.Viz
             else
             {
                 foreach (var d in g.InDirectors) Viz.Send(DirectorCmd(d, "CONTINUE REVERSE"));
+                _graphicTransitions[g.Key] = new GraphicTransition { Target = false };
             }
             RaiseLog(g.Label + " alındı");
         }
@@ -641,7 +676,18 @@ namespace HaberturkAnakumandaTicker.Viz
         /// </summary>
         public void SponsorIn(SceneConfig.SponsorDef sponsor)
         {
+            SponsorIn(sponsor, Data.BistRepository.Read);
+        }
+
+        internal void SponsorIn(SceneConfig.SponsorDef sponsor, Func<List<BistQuote>> readQuotes)
+        {
             if (sponsor == null) throw new VizException("Sponsor seçilmedi.");
+            List<BistRow> rows = null;
+            if (sponsor.NeedsData)
+            {
+                EnsureLocalForTicker();
+                rows = BistBoard.Build(readQuotes(), sponsor.Layout);
+            }
             EnsureEngine(loadMissingMain: true);
             string loaded = LayerSceneName(SceneConfig.SponsorScene);
             if (_sponsor != null || FindSponsor(loaded) != null)
@@ -656,6 +702,7 @@ namespace HaberturkAnakumandaTicker.Viz
             try
             {
                 WaitForScene(SceneConfig.SponsorScene, sponsor.Name, 10000);
+                if (rows != null) BistSponsor.Fill(Viz, rows);
                 SyncBackScale(SceneConfig.SponsorScaleDirector);
                 foreach (var d in sponsor.StartDirectors)
                     Viz.Send(SceneConfig.SponsorScene + "*STAGE*DIRECTOR*" + d + " START");

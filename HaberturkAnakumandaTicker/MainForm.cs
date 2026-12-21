@@ -40,7 +40,7 @@ namespace HaberturkAnakumandaTicker
             _broadcaster = new Broadcaster(_viz, _ticker);
             _broadcaster.SonDakikaBusyChanged += busy =>
             {
-                quickSonDakika.Enabled = msgSdKj.Enabled = msgSdCift.Enabled = controlPanel.Enabled = !busy;
+                quickSonDakika.Enabled = msgSdKj.Enabled = controlPanel.Enabled = !busy;
                 cmbHost.Enabled = btnConnect.Enabled = !busy;
             };
             _viz.CommandSent += OnVizCommand;
@@ -61,7 +61,6 @@ namespace HaberturkAnakumandaTicker
             // Yönetim sekmeleri
             controlPanel.Initialize(_broadcaster);
             msgSdTek.InitializeTicker(_broadcaster);
-            msgSdCift.InitializeTicker(_broadcaster);
             msgSdKj.InitializeTicker(_broadcaster);
             msgBirazdan.InitializeTicker(_broadcaster);
             tmrClock_Tick(this, EventArgs.Empty);
@@ -80,6 +79,7 @@ namespace HaberturkAnakumandaTicker
         protected override void OnFormClosed(FormClosedEventArgs e)
         {
             tmrStatus.Stop();
+            playlistControl.PauseListener();
             tmrClock.Stop();
             if (_tobleron != null) _tobleron.Dispose();
             if (_ticker != null) _ticker.Dispose();
@@ -97,6 +97,7 @@ namespace HaberturkAnakumandaTicker
             base.OnShown(e);
             if (_broadcaster == null || DesignMode) return;
             Connect(false);
+            playlistControl.StartListening(() => !_takingAllOut && btnConnect.Enabled && !IsDisposed);
             tmrStatus.Start();
         }
 
@@ -245,6 +246,7 @@ namespace HaberturkAnakumandaTicker
         {
             if (_takingAllOut) return;
             _takingAllOut = true;
+            playlistControl.PauseListener();
             Cursor = Cursors.WaitCursor;
             try { await _broadcaster.TakeAllOutAsync(_tobleron.TakeOut); }
             catch (Exception ex) { Ui.Error(ex); }
@@ -264,17 +266,19 @@ namespace HaberturkAnakumandaTicker
 
         private void tmrStatus_Tick(object sender, EventArgs e)
         {
-            RefreshStatus();
+            RefreshStatus(refreshGraphics: true);
         }
 
         /// <summary>Bağlantı ve katman durumlarını üst panele yazar (salt okuma).</summary>
-        private void RefreshStatus()
+        private void RefreshStatus(bool refreshGraphics = false)
         {
             string[] st = null;
             try { st = _broadcaster?.ReadLayerStates(); }
             catch (VizException ex) { lblVizStatus.Text = "Viz durumu okunamadı: " + ex.Message; }
+            if (refreshGraphics) _graphics.RefreshStates(false, st != null);
 
             bool ready = st != null && _broadcaster.IsReady && !_viz.ReadOnly;
+            playlistControl.SetTargetReady(ready && _viz.IsLocal && btnConnect.Enabled);
             lblConnState.Text = !_viz.IsConnected ? "●  Viz bağlantısı yok" : st == null ? "●  Sahne yüklü değil" :
                 _viz.ReadOnly ? "●  Salt okunur" : !_viz.IsLocal ? "●  Uzak Viz bağlı" :
                 ready ? "●  Viz ve ticker bağlı" : "●  Ticker bağlı değil";
@@ -302,8 +306,8 @@ namespace HaberturkAnakumandaTicker
 
             string sd = st[1];
             if (sd == SceneConfig.StopSdKj) SetState(lblSdState, "Son dakika KJ: EKRANDA", OnAir);
-            else if (sd == SceneConfig.StopSdCift) SetState(lblSdState, "SD Çift: EKRANDA", OnAir);
-            else if (sd == SceneConfig.StopOut) SetState(lblSdState, "Son dakika KJ ve çift kapalı", Off);
+            else if (sd == SceneConfig.StopLegacySd) SetState(lblSdState, "Diğer son dakika grafiği ekranda", OnAir);
+            else if (sd == SceneConfig.StopOut) SetState(lblSdState, "Son dakika KJ kapalı", Off);
             else SetState(lblSdState, "Son dakika geçişte…", Warn);
         }
 

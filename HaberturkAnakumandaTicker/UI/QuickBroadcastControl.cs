@@ -61,7 +61,6 @@ namespace HaberturkAnakumandaTicker.UI
             get
             {
                 if (_mode == QuickMode.Birazdan) return MessageType.BIRAZDAN;
-                if (rbCift.Checked) return MessageType.SD_CIFT;
                 return rbKj.Checked ? MessageType.SD_KJ : MessageType.SD_TEK;
             }
         }
@@ -72,7 +71,7 @@ namespace HaberturkAnakumandaTicker.UI
         {
             bool sd = _mode == QuickMode.SonDakika;
             lblTitle.Text = sd ? "Son Dakika" : "Birazdan";
-            rbTek.Visible = rbKj.Visible = rbCift.Visible = sd;
+            rbTek.Visible = rbKj.Visible = sd;
 
             lblText1.Text = IsKj ? "Üst satır" : "Metin";
             lblText2.Visible = txtText2.Visible = lblCount2.Visible = IsKj;
@@ -92,7 +91,7 @@ namespace HaberturkAnakumandaTicker.UI
         private void UpdateDraft()
         {
             // Yapıştırılan metni kesmeden fazla karakteri göster.
-            int limit = IsKj ? 40 : CurrentType == MessageType.SD_CIFT ? 120 : 500;
+            int limit = IsKj ? 40 : 500;
             int first = txtText1.Text.Trim().Length;
             int second = txtText2.Text.Trim().Length;
             bool tooLong = first > limit || (IsKj && second > 62);

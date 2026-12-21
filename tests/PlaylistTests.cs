@@ -28,20 +28,23 @@ internal static class PlaylistTests
         var ordered = new[] { News(8, 2), News(9, 3), News(4, 2), News(1, 1), News(5, 2), News(7, 3), News(6, 4) };
         string skipped;
         var playable = TickerMessageRepository.SelectAutomatic(categories, ordered, out skipped);
-        Check(skipped.Contains("SPOR (2)") && playable.Select(m => m.Id).SequenceEqual(new[] { 1, 8, 4, 5 }),
+        Check(skipped.Contains("SPOR (2)") && playable.Select(m => m.Id).SequenceEqual(new[] { 1, 8, 5, 4 }),
             "Otomatik dolum, kategori sırası, kulakçık alt sınırı ve pasif kategori");
         var groups = TickerPlaylistBuilder.BuildMain(categories, playable);
         Check(groups.Count == 4 && groups[1].Elements[0].Design == "LCL_DUNYA_IN" &&
             groups.Select(g => g.Elements.Count).SequenceEqual(new[] { 1, 2, 1, 1 }), "İlk haber önünde tek ayraç");
         Check(groups[1].Elements[1].Values[0].Value == "Haber 8", "Kategori içi seçim sırası");
+        ordered[2].CreatedAt = DateTime.Today;
+        Check(TickerMessageRepository.SelectAutomatic(categories, ordered, out skipped)
+            .Select(m => m.Id).SequenceEqual(new[] { 1, 4, 8, 5 }), "Tarih önceliği ve aynı saniyede büyük id");
         Expect<InvalidOperationException>(() => TickerPlaylistBuilder.BuildMain(categories, ordered));
 
         var selected = new[] { News(8, 2) };
-        Check(PlaylistControl.SameSelection(selected, playable), "Güncel haber");
-        Check(!PlaylistControl.SameSelection(selected, new TickerMessage[0]), "Silinen veya süresi biten haber");
-        Check(!PlaylistControl.SameSelection(selected, new[] { News(8, 1) }), "Kategorisi değişen haber");
+        Check(selected[0].MatchesContent(playable.Single(m => m.Id == 8)), "Güncel haber");
+        Check(!selected[0].MatchesContent(null), "Silinen veya süresi biten haber");
+        Check(!selected[0].MatchesContent(News(8, 1)), "Kategorisi değişen haber");
         selected[0].Text1 = "Değişti";
-        Check(!PlaylistControl.SameSelection(selected, playable), "Metni değişen haber");
+        Check(!selected[0].MatchesContent(playable.Single(m => m.Id == 8)), "Metni değişen haber");
         var minute = new DateTime(2026, 12, 18, 23, 59, 0);
         Check(TickerMessageRepository.Minute(minute.AddSeconds(59.999)) == minute, "Gizli saniyeler");
 
@@ -53,8 +56,8 @@ internal static class PlaylistTests
         kj.Text2 = "";
         kj.Text1 += "!";
         Expect<ArgumentException>(kj.ValidateText);
-        kj.MessageType = MessageType.SD_CIFT;
-        kj.Text1 = new string('a', 120);
+        kj.MessageType = MessageType.SD_TEK;
+        kj.Text1 = new string('a', 500);
         kj.ValidateText();
         kj.Text1 += "!";
         Expect<ArgumentException>(kj.ValidateText);

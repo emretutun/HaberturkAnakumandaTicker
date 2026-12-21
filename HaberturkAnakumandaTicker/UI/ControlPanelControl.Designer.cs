@@ -49,12 +49,6 @@
             this.btnSdKjIn = new System.Windows.Forms.Button();
             this.btnSdKjOut = new System.Windows.Forms.Button();
             this.btnSdKjClear = new System.Windows.Forms.Button();
-            this.pnlSdCift = new System.Windows.Forms.Panel();
-            this.lblSdCift = new System.Windows.Forms.Label();
-            this.btnSdCiftSend = new System.Windows.Forms.Button();
-            this.btnSdCiftIn = new System.Windows.Forms.Button();
-            this.btnSdCiftOut = new System.Windows.Forms.Button();
-            this.btnSdCiftClear = new System.Windows.Forms.Button();
             this.pnlLog = new System.Windows.Forms.Panel();
             this.lblLogTitle = new System.Windows.Forms.Label();
             this.lstLog = new System.Windows.Forms.ListBox();
@@ -66,7 +60,6 @@
             this.pnlSdTek.SuspendLayout();
             this.pnlBirazdan.SuspendLayout();
             this.pnlSdKj.SuspendLayout();
-            this.pnlSdCift.SuspendLayout();
             this.pnlLog.SuspendLayout();
             this.SuspendLayout();
             //
@@ -168,14 +161,12 @@
             this.tblBands.Controls.Add(this.pnlSdTek, 0, 1);
             this.tblBands.Controls.Add(this.pnlBirazdan, 0, 2);
             this.tblBands.Controls.Add(this.pnlSdKj, 0, 3);
-            this.tblBands.Controls.Add(this.pnlSdCift, 0, 4);
             this.tblBands.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.tblBands.RowCount = 5;
-            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
-            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 20F));
+            this.tblBands.RowCount = 4;
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
+            this.tblBands.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 25F));
             this.tblBands.Location = new System.Drawing.Point(0, 46);
             this.tblBands.Name = "tblBands";
             this.tblBands.Size = new System.Drawing.Size(584, 416);
@@ -549,98 +540,6 @@
             this.btnSdKjClear.TabIndex = 4;
             this.btnSdKjClear.Click += new System.EventHandler(this.btnSdKjClear_Click);
             //
-            // pnlSdCift
-            //
-            this.pnlSdCift.BackColor = System.Drawing.Color.White;
-            this.pnlSdCift.Controls.Add(this.lblSdCift);
-            this.pnlSdCift.Controls.Add(this.btnSdCiftSend);
-            this.pnlSdCift.Controls.Add(this.btnSdCiftIn);
-            this.pnlSdCift.Controls.Add(this.btnSdCiftOut);
-            this.pnlSdCift.Controls.Add(this.btnSdCiftClear);
-            this.pnlSdCift.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Left | System.Windows.Forms.AnchorStyles.Right)));
-            this.pnlSdCift.Margin = new System.Windows.Forms.Padding(0);
-            this.pnlSdCift.Location = new System.Drawing.Point(0, 351);
-            this.pnlSdCift.Name = "pnlSdCift";
-            this.pnlSdCift.Size = new System.Drawing.Size(584, 45);
-            this.pnlSdCift.TabIndex = 4;
-            //
-            // lblSdCift
-            //
-            this.lblSdCift.ForeColor = System.Drawing.Color.FromArgb(23, 43, 67);
-            this.lblSdCift.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.lblSdCift.AutoEllipsis = true;
-            this.lblSdCift.Text = "Son dakika çift";
-            this.lblSdCift.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
-            this.lblSdCift.UseMnemonic = false;
-            this.lblSdCift.Location = new System.Drawing.Point(13, 3);
-            this.lblSdCift.Name = "lblSdCift";
-            this.lblSdCift.Size = new System.Drawing.Size(147, 39);
-            this.lblSdCift.TabIndex = 0;
-            //
-            // btnSdCiftSend
-            //
-            this.btnSdCiftSend.BackColor = System.Drawing.Color.White;
-            this.btnSdCiftSend.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnSdCiftSend.ForeColor = System.Drawing.Color.FromArgb(33, 95, 175);
-            this.btnSdCiftSend.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
-            this.btnSdCiftSend.FlatAppearance.BorderSize = 1;
-            this.btnSdCiftSend.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSdCiftSend.Text = "DB’den gönder";
-            this.btnSdCiftSend.UseVisualStyleBackColor = false;
-            this.btnSdCiftSend.Location = new System.Drawing.Point(164, 3);
-            this.btnSdCiftSend.Name = "btnSdCiftSend";
-            this.btnSdCiftSend.Size = new System.Drawing.Size(139, 39);
-            this.btnSdCiftSend.TabIndex = 1;
-            this.btnSdCiftSend.Click += new System.EventHandler(this.btnSdCiftSend_Click);
-            //
-            // btnSdCiftIn
-            //
-            this.btnSdCiftIn.BackColor = System.Drawing.Color.FromArgb(8, 117, 83);
-            this.btnSdCiftIn.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnSdCiftIn.ForeColor = System.Drawing.Color.White;
-            this.btnSdCiftIn.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
-            this.btnSdCiftIn.FlatAppearance.BorderSize = 0;
-            this.btnSdCiftIn.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSdCiftIn.Text = "VER";
-            this.btnSdCiftIn.UseVisualStyleBackColor = false;
-            this.btnSdCiftIn.Location = new System.Drawing.Point(312, 3);
-            this.btnSdCiftIn.Name = "btnSdCiftIn";
-            this.btnSdCiftIn.Size = new System.Drawing.Size(70, 39);
-            this.btnSdCiftIn.TabIndex = 2;
-            this.btnSdCiftIn.Click += new System.EventHandler(this.btnSdCiftIn_Click);
-            //
-            // btnSdCiftOut
-            //
-            this.btnSdCiftOut.BackColor = System.Drawing.Color.FromArgb(184, 46, 64);
-            this.btnSdCiftOut.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnSdCiftOut.ForeColor = System.Drawing.Color.White;
-            this.btnSdCiftOut.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
-            this.btnSdCiftOut.FlatAppearance.BorderSize = 0;
-            this.btnSdCiftOut.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSdCiftOut.Text = "AL";
-            this.btnSdCiftOut.UseVisualStyleBackColor = false;
-            this.btnSdCiftOut.Location = new System.Drawing.Point(390, 3);
-            this.btnSdCiftOut.Name = "btnSdCiftOut";
-            this.btnSdCiftOut.Size = new System.Drawing.Size(70, 39);
-            this.btnSdCiftOut.TabIndex = 3;
-            this.btnSdCiftOut.Click += new System.EventHandler(this.btnSdCiftOut_Click);
-            //
-            // btnSdCiftClear
-            //
-            this.btnSdCiftClear.BackColor = System.Drawing.Color.White;
-            this.btnSdCiftClear.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
-            this.btnSdCiftClear.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
-            this.btnSdCiftClear.FlatAppearance.BorderColor = System.Drawing.Color.FromArgb(217, 226, 236);
-            this.btnSdCiftClear.FlatAppearance.BorderSize = 1;
-            this.btnSdCiftClear.FlatStyle = System.Windows.Forms.FlatStyle.Flat;
-            this.btnSdCiftClear.Text = "Temizle";
-            this.btnSdCiftClear.UseVisualStyleBackColor = false;
-            this.btnSdCiftClear.Location = new System.Drawing.Point(469, 3);
-            this.btnSdCiftClear.Name = "btnSdCiftClear";
-            this.btnSdCiftClear.Size = new System.Drawing.Size(101, 39);
-            this.btnSdCiftClear.TabIndex = 4;
-            this.btnSdCiftClear.Click += new System.EventHandler(this.btnSdCiftClear_Click);
-            //
             // pnlLog
             //
             this.pnlLog.BackColor = System.Drawing.Color.White;
@@ -711,7 +610,6 @@
             this.Name = "ControlPanelControl";
             this.Size = new System.Drawing.Size(1220, 560);
             this.pnlLog.ResumeLayout(false);
-            this.pnlSdCift.ResumeLayout(false);
             this.pnlSdKj.ResumeLayout(false);
             this.pnlBirazdan.ResumeLayout(false);
             this.pnlSdTek.ResumeLayout(false);
@@ -756,12 +654,6 @@
         private System.Windows.Forms.Button btnSdKjIn;
         private System.Windows.Forms.Button btnSdKjOut;
         private System.Windows.Forms.Button btnSdKjClear;
-        private System.Windows.Forms.Panel pnlSdCift;
-        private System.Windows.Forms.Label lblSdCift;
-        private System.Windows.Forms.Button btnSdCiftSend;
-        private System.Windows.Forms.Button btnSdCiftIn;
-        private System.Windows.Forms.Button btnSdCiftOut;
-        private System.Windows.Forms.Button btnSdCiftClear;
         private System.Windows.Forms.Panel pnlLog;
         private System.Windows.Forms.Label lblLogTitle;
         private System.Windows.Forms.ListBox lstLog;

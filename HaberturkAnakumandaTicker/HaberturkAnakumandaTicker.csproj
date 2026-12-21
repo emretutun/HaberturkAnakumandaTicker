@@ -50,6 +50,7 @@
     <Reference Include="System.Drawing" />
     <Reference Include="System.Net.Http" />
     <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Web.Extensions" />
     <Reference Include="System.Xml" />
   </ItemGroup>
   <ItemGroup>
@@ -64,6 +65,18 @@
     </Compile>
     <Compile Include="UI\CategoryCrudControl.Designer.cs">
       <DependentUpon>CategoryCrudControl.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Models\BistBoard.cs" />
+    <Compile Include="Data\BistRepository.cs" />
+    <Compile Include="Data\NewscastFeed.cs" />
+    <Compile Include="Data\NewscastTcp.cs" />
+    <Compile Include="Viz\NewscastListener.cs" />
+    <Compile Include="Viz\BistSponsor.cs" />
+    <Compile Include="UI\BistControl.cs">
+      <SubType>UserControl</SubType>
+    </Compile>
+    <Compile Include="UI\BistControl.Designer.cs">
+      <DependentUpon>BistControl.cs</DependentUpon>
     </Compile>
     <Compile Include="UI\EconomyCrudControl.cs">
       <SubType>UserControl</SubType>

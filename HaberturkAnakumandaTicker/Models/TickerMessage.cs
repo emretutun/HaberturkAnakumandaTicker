@@ -10,7 +10,6 @@ namespace HaberturkAnakumandaTicker.Models
         MAIN,       // MainTicker_Template  -> MainTickerLayer / MAIN
         SD_TEK,     // SD_Tek               -> MainTickerLayer / SDTEK
         BIRAZDAN,   // Birazdan             -> MainTickerLayer / BIRAZDAN
-        SD_CIFT,    // SD_Cift              -> SonDakikaLayerContainer / SDCIFT
         SD_KJ       // SD_KJ                -> SonDakikaLayerContainer / SDKJ
     }
 
@@ -62,7 +61,7 @@ namespace HaberturkAnakumandaTicker.Models
                 CheckLine("SD KJ alt satır", Text2, 62);
             }
             else
-                CheckLine("Metin", Text1, MessageType == MessageType.SD_CIFT ? 120 : 500);
+                CheckLine("Metin", Text1, 500);
         }
 
         private static void CheckLine(string field, string value, int limit)

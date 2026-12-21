@@ -16,6 +16,7 @@
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
+            this.tmrTransition = new System.Windows.Forms.Timer(this.components);
             this.lblGroup = new System.Windows.Forms.Label();
             this.lblLive = new System.Windows.Forms.Label();
             this.txtLive = new System.Windows.Forms.TextBox();
@@ -71,6 +72,11 @@
             this.chkNegative = new System.Windows.Forms.CheckBox();
             this.flowSigns.SuspendLayout();
             this.SuspendLayout();
+            //
+            // tmrTransition
+            //
+            this.tmrTransition.Interval = 150;
+            this.tmrTransition.Tick += new System.EventHandler(this.tmrTransition_Tick);
             //
             // lblGroup
             //
@@ -939,6 +945,7 @@
 
         #endregion
 
+        private System.Windows.Forms.Timer tmrTransition;
         private System.Windows.Forms.Label lblGroup;
         private System.Windows.Forms.Label lblLive;
         private System.Windows.Forms.TextBox txtLive;

@@ -52,12 +52,12 @@
             this.tpSdTek = new System.Windows.Forms.TabPage();
             this.msgSdKj = new HaberturkAnakumandaTicker.UI.MessageCrudControl();
             this.tpSdKj = new System.Windows.Forms.TabPage();
-            this.msgSdCift = new HaberturkAnakumandaTicker.UI.MessageCrudControl();
-            this.tpSdCift = new System.Windows.Forms.TabPage();
             this.msgBirazdan = new HaberturkAnakumandaTicker.UI.MessageCrudControl();
             this.tpBirazdanList = new System.Windows.Forms.TabPage();
             this.economyCrud = new HaberturkAnakumandaTicker.UI.EconomyCrudControl();
             this.tpEconomy = new System.Windows.Forms.TabPage();
+            this.bistControl = new HaberturkAnakumandaTicker.UI.BistControl();
+            this.tpBist = new System.Windows.Forms.TabPage();
             this.settingsControl = new HaberturkAnakumandaTicker.UI.SettingsControl();
             this.tpSettings = new System.Windows.Forms.TabPage();
             this.controlPanel = new HaberturkAnakumandaTicker.UI.ControlPanelControl();
@@ -81,9 +81,9 @@
             this.tpCategories.SuspendLayout();
             this.tpSdTek.SuspendLayout();
             this.tpSdKj.SuspendLayout();
-            this.tpSdCift.SuspendLayout();
             this.tpBirazdanList.SuspendLayout();
             this.tpEconomy.SuspendLayout();
+            this.tpBist.SuspendLayout();
             this.tpSettings.SuspendLayout();
             this.tpGelismis.SuspendLayout();
             this.tabYonetim.SuspendLayout();
@@ -427,26 +427,6 @@
             this.tpSdKj.Name = "tpSdKj";
             this.tpSdKj.Controls.Add(this.msgSdKj);
             //
-            // msgSdCift
-            //
-            this.msgSdCift.Dock = System.Windows.Forms.DockStyle.Fill;
-            this.msgSdCift.Location = new System.Drawing.Point(0, 0);
-            this.msgSdCift.MessageType = HaberturkAnakumandaTicker.Models.MessageType.SD_CIFT;
-            this.msgSdCift.Size = new System.Drawing.Size(1264, 572);
-            this.msgSdCift.TabIndex = 0;
-            this.msgSdCift.Name = "msgSdCift";
-            //
-            // tpSdCift
-            //
-            this.tpSdCift.BackColor = System.Drawing.Color.FromArgb(241, 244, 248);
-            this.tpSdCift.Location = new System.Drawing.Point(4, 36);
-            this.tpSdCift.Size = new System.Drawing.Size(1264, 572);
-            this.tpSdCift.TabIndex = 4;
-            this.tpSdCift.Text = "SD Çift";
-            this.tpSdCift.ToolTipText = "Son Dakika çift satır";
-            this.tpSdCift.Name = "tpSdCift";
-            this.tpSdCift.Controls.Add(this.msgSdCift);
-            //
             // msgBirazdan
             //
             this.msgBirazdan.Dock = System.Windows.Forms.DockStyle.Fill;
@@ -485,6 +465,16 @@
             this.tpEconomy.ToolTipText = "Tobleron değerleri";
             this.tpEconomy.Name = "tpEconomy";
             this.tpEconomy.Controls.Add(this.economyCrud);
+            //
+            // tpBist
+            //
+            this.bistControl.Name = "bistControl";
+            this.bistControl.Dock = System.Windows.Forms.DockStyle.Fill;
+            this.bistControl.Size = new System.Drawing.Size(1264, 572);
+            this.tpBist.Name = "tpBist";
+            this.tpBist.Text = "BIST 100";
+            this.tpBist.ToolTipText = "Örnek hisseler ve sponsorların yayın sırası";
+            this.tpBist.Controls.Add(this.bistControl);
             //
             // settingsControl
             //
@@ -542,9 +532,9 @@
             this.tabYonetim.Controls.Add(this.tpCategories);
             this.tabYonetim.Controls.Add(this.tpSdTek);
             this.tabYonetim.Controls.Add(this.tpSdKj);
-            this.tabYonetim.Controls.Add(this.tpSdCift);
             this.tabYonetim.Controls.Add(this.tpBirazdanList);
             this.tabYonetim.Controls.Add(this.tpEconomy);
+            this.tabYonetim.Controls.Add(this.tpBist);
             this.tabYonetim.Controls.Add(this.tpSettings);
             this.tabYonetim.Controls.Add(this.tpGelismis);
             this.tabYonetim.SelectedIndexChanged += new System.EventHandler(this.tabYonetim_SelectedIndexChanged);
@@ -793,8 +783,8 @@
             this.tpGelismis.ResumeLayout(false);
             this.tpSettings.ResumeLayout(false);
             this.tpEconomy.ResumeLayout(false);
+            this.tpBist.ResumeLayout(false);
             this.tpBirazdanList.ResumeLayout(false);
-            this.tpSdCift.ResumeLayout(false);
             this.tpSdKj.ResumeLayout(false);
             this.tpSdTek.ResumeLayout(false);
             this.tpCategories.ResumeLayout(false);
@@ -846,12 +836,12 @@
         private System.Windows.Forms.TabPage tpSdTek;
         private HaberturkAnakumandaTicker.UI.MessageCrudControl msgSdKj;
         private System.Windows.Forms.TabPage tpSdKj;
-        private HaberturkAnakumandaTicker.UI.MessageCrudControl msgSdCift;
-        private System.Windows.Forms.TabPage tpSdCift;
         private HaberturkAnakumandaTicker.UI.MessageCrudControl msgBirazdan;
         private System.Windows.Forms.TabPage tpBirazdanList;
         private HaberturkAnakumandaTicker.UI.EconomyCrudControl economyCrud;
         private System.Windows.Forms.TabPage tpEconomy;
+        private HaberturkAnakumandaTicker.UI.BistControl bistControl;
+        private System.Windows.Forms.TabPage tpBist;
         private HaberturkAnakumandaTicker.UI.SettingsControl settingsControl;
         private System.Windows.Forms.TabPage tpSettings;
         private HaberturkAnakumandaTicker.UI.ControlPanelControl controlPanel;

@@ -34,14 +34,13 @@ CREATE TABLE categories (
 --   MAIN           LCL_MainTicker_Template  MainTickerLayer / MAIN             text1, category_id
 --   SD_TEK         LCL_SD_Tek              MainTickerLayer / SDTEK            text1
 --   BIRAZDAN       LCL_Birazdan            MainTickerLayer / BIRAZDAN         text1
---   SD_CIFT        LCL_SD_Cift             SonDakikaLayerContainer / SDCIFT   text1 (120 karakter)
 --   SD_KJ          LCL_SD_KJ               SonDakikaLayerContainer / SDKJ     text1 (40), text2 (62), bumper_type
 --
 --   bumper_type (sadece SD_KJ): 0 = bumpersiz, 1 = bumperli sessiz, 2 = bumperli sesli
 -- ---------------------------------------------------------------------
 CREATE TABLE ticker_messages (
   id            INT AUTO_INCREMENT PRIMARY KEY,
-  message_type  ENUM('MAIN','SD_TEK','BIRAZDAN','SD_CIFT','SD_KJ') NOT NULL,
+  message_type  ENUM('MAIN','SD_TEK','BIRAZDAN','SD_KJ') NOT NULL,
   category_id   INT          NULL,                    -- sadece MAIN icin
   text1         VARCHAR(500) NOT NULL,
   text2         VARCHAR(500) NULL,                    -- sadece SD_KJ alt satir
@@ -110,8 +109,7 @@ ORDER BY c.sort_order, s.n;
 
 INSERT INTO ticker_messages (message_type, text1, sort_order) VALUES
   ('SD_TEK',   'TEST SON DAKİKA TEK SATIR', 1),
-  ('BIRAZDAN', 'Birazdan: Test Programı', 1),
-  ('SD_CIFT',  'TEST BÜYÜK SON DAKİKA', 1);
+  ('BIRAZDAN', 'Birazdan: Test Programı', 1);
 
 INSERT INTO ticker_messages (message_type, text1, text2, bumper_type, sort_order) VALUES
   ('SD_KJ', 'SON DAKİKA ÜST SATIR', 'Alt satır test metni', 0, 1);
@@ -125,7 +123,7 @@ INSERT INTO economy_items (display_name, shm_base_key, decimal_places, value_num
 INSERT INTO app_settings (setting_key, setting_value, viz_container, description) VALUES
   ('viz_host',            '127.0.0.1', NULL, 'SADECE 127.0.0.1 - degistirilmez'),
   ('viz_port',            '6100',      NULL, 'Viz Engine portu'),
-  ('tobleron_status',     'ON',        'HIDDEN_CONTROLLERS$tobleronStatus', 'SD Cift animasyon secimi ON/OFF'),
+  ('tobleron_status',     'ON',        'HIDDEN_CONTROLLERS$tobleronStatus', 'Tobleron durumu ON/OFF'),
   ('sd_kj_type',          'NORMAL',    'SonDkKj$down$type',                  'NORMAL / YAS'),
   ('sd_main_volume_on',   '1',         'SonDkKj$down$isMainSdBumperVolumeOn','Master ses 0/1'),
   ('sd_volume_on',        '1',         'SonDkKj$down$isSdBumperVolumeOn',    'Mesaj bazli ses 0/1'),

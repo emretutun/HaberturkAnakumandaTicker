@@ -27,19 +27,19 @@ namespace HaberturkAnakumandaTicker.Viz
         public const string StopBirazdan = "BIRAZDAN";  // MainTickerLayer: birazdan bandı
 
         // ---- SonDakikaLayerContainer durakları
-        public const string StopSdCift = "TickerBuyukSonDakika";
+        internal const string StopLegacySd = "TickerBuyukSonDakika";
         public const string StopSdKj = "KJSonDakika";
 
         /// <summary>
         /// SonDakikaLayerContainer: zaman → durak (2026-10-06 engine'de ölçüldü).
-        /// 0=O, 1=KJSonDakika, 9=TickerBuyukSonDakika, ~9.98=O (SD Çift çıkışı).
+        /// 0=O, 1=KJSonDakika, 9=TickerBuyukSonDakika, ~9.98=O.
         /// </summary>
         public static readonly System.Collections.Generic.Dictionary<int, string> SonDakikaLayerStopsByTime =
             new System.Collections.Generic.Dictionary<int, string>
             {
                 { 0, StopOut },
                 { 1, StopSdKj },
-                { 9, StopSdCift },
+                { 9, StopLegacySd },
                 { 10, StopOut }
             };
 
@@ -85,7 +85,7 @@ namespace HaberturkAnakumandaTicker.Viz
             "LOGO_SCENE$REKLAM_GROUP$reklam_scene$REKLAM_CONTROLLERS$tcpIP"
         };
 
-        /// <summary>SD Çift giriş animasyonunu seçen alan: ON = tobleron ekranda, OFF = değil.</summary>
+        /// <summary>Tobleron durum alanı: ON = tobleron ekranda, OFF = değil.</summary>
         public const string TobleronStatusPath = "HIDDEN_CONTROLLERS$tobleronStatus";
 
         /// <summary>Bant zeminini (bant, saat) getiren director ve bitiş zamanı (sn).</summary>
@@ -218,12 +218,13 @@ namespace HaberturkAnakumandaTicker.Viz
 
         public sealed class SponsorDef
         {
+            internal BistLayout Layout;
             public string Path;        // SponsorFolder altındaki yol
             public string Name;        // sahne adı
             public string Label;
             public string Kind;        // panelde görünen tür
             public double Seconds;     // giriş + içerik + çıkış toplamı
-            public bool NeedsData;     // satırlar shared memory'den (/economy/...) beslenir
+            public bool NeedsData => Layout != BistLayout.None;
             public string[] StartDirectors;
         }
 
@@ -237,29 +238,29 @@ namespace HaberturkAnakumandaTicker.Viz
             };
         }
 
-        private static SponsorDef Data(string path, string label, string kind, double seconds)
+        private static SponsorDef Data(string path, string label, string kind, double seconds, BistLayout layout)
         {
             // giris_jenerik sonunda içeriği, içerik de çıkış jeneriğini kendisi başlatır
             return new SponsorDef
             {
                 Path = path, Name = path.Substring(path.LastIndexOf('/') + 1), Label = label, Kind = kind,
-                Seconds = seconds, NeedsData = true, StartDirectors = new[] { "giris_jenerik" }
+                Seconds = seconds, Layout = layout, StartDirectors = new[] { "giris_jenerik" }
             };
         }
 
         public static readonly SponsorDef[] Sponsors =
         {
-            Data("AKYOL/AKYOL_1SAYFA_V2", "Akyol", "Piyasa tablosu, 1 sayfa", 24.8),
-            Data("ANKER/ANKER_1SAYFA_V1", "Anker (1 sayfa)", "Piyasa tablosu, 1 sayfa", 24.7),
-            Data("ANKER/ANKER_2SAYFA_V1", "Anker (2 sayfa)", "Piyasa tablosu, 2 sayfa", 19.8),
-            Data("BITAY/BITAY_4LU_V1", "Bitay (4'lü)", "Piyasa tablosu, 2 sayfa", 19.8),
-            Data("BITAY/BITAY_5LI_V1", "Bitay (5'li)", "Piyasa tablosu, 2 sayfa", 19.8),
-            Data("GOLDMAN/GOLDMAN_5LI_V1", "Goldman", "Piyasa tablosu, 1 sayfa", 30.7),
+            Data("AKYOL/AKYOL_1SAYFA_V2", "Akyol", "Piyasa tablosu, 1 sayfa", 24.8, BistLayout.Volume5),
+            Data("ANKER/ANKER_1SAYFA_V1", "Anker (1 sayfa)", "Piyasa tablosu, 1 sayfa", 24.7, BistLayout.Volume5),
+            Data("ANKER/ANKER_2SAYFA_V1", "Anker (2 sayfa)", "Piyasa tablosu, 2 sayfa", 19.8, BistLayout.Movers5),
+            Data("BITAY/BITAY_4LU_V1", "Bitay (4'lü)", "Piyasa tablosu, 2 sayfa", 19.8, BistLayout.Movers4),
+            Data("BITAY/BITAY_5LI_V1", "Bitay (5'li)", "Piyasa tablosu, 2 sayfa", 19.8, BistLayout.Movers5),
+            Data("GOLDMAN/GOLDMAN_5LI_V1", "Goldman", "Piyasa tablosu, 1 sayfa", 30.7, BistLayout.Volume5),
             Clip("ISONEM/ISONEM_CUSTOM_V2", "İsonem", 24.9),
             Clip("MEDIAMARKT/MediaMarkt_Sponsor_V1", "MediaMarkt", 27.9),
             Clip("SARIYER_KOLA/SARIYER_KOLA_CUSTOM_V2", "Sarıyer Kola", 24.9),
             Clip("SIESTA/SIESTA_CUSTOM_V1", "Siesta", 33.2),
-            Data("ZIRAAT/ZIRAAT_4SAYFA_V2", "Ziraat", "Borsa tablosu, 4 sayfa", 29.9)
+            Data("ZIRAAT/ZIRAAT_4SAYFA_V2", "Ziraat", "Borsa tablosu, 4 sayfa", 29.9, BistLayout.Ziraat)
         };
 
         /// <summary>Bir ticker tipinin sahnedeki karşılığı.</summary>
@@ -295,12 +296,6 @@ namespace HaberturkAnakumandaTicker.Viz
             Template = "LCL_Birazdan", Label1 = "text"
         };
 
-        public static readonly TickerDef SdCift = new TickerDef
-        {
-            Layer = LayerSonDakika, ElementSource = "LCL_SDCIFT",
-            Template = "LCL_SD_Cift", Label1 = "text"
-        };
-
         public static readonly TickerDef SdKj = new TickerDef
         {
             Layer = LayerSonDakika, ElementSource = "LCL_SDKJ",
@@ -321,7 +316,6 @@ namespace HaberturkAnakumandaTicker.Viz
                 case MessageType.MAIN: return Main;
                 case MessageType.SD_TEK: return SdTek;
                 case MessageType.BIRAZDAN: return Birazdan;
-                case MessageType.SD_CIFT: return SdCift;
                 case MessageType.SD_KJ: return SdKj;
                 default: return null;
             }

@@ -172,41 +172,6 @@ namespace HaberturkAnakumandaTicker.UI
             Run("Birazdan temizle", () => _ticker.Clear(SceneConfig.Birazdan.ElementSource));
         }
 
-        // ------------------------------------------------------------------ son dakika çift
-
-        private void btnSdCiftSend_Click(object sender, EventArgs e)
-        {
-            Run("SD Çift gönder", () =>
-            {
-                var groups = TickerPlaylistBuilder.BuildSimple(MessageType.SD_CIFT, _messages.GetPlayable(MessageType.SD_CIFT));
-                if (groups.Count == 0)
-                {
-                    throw new VizException("Yayına gidecek aktif 'Son Dakika Çift' mesajı yok.");
-                }
-                _ticker.ReplaceAll(SceneConfig.SdCift.ElementSource, groups);
-            });
-        }
-
-        /// <summary>
-        /// Büyük son dakika ekrana gelir (SonDakikaLayerContainer → TickerBuyukSonDakika).
-        /// Giriş animasyonu güncel tobleronStatus ile seçilir.
-        /// </summary>
-        private void btnSdCiftIn_Click(object sender, EventArgs e)
-        {
-            RunViz("SD Çift VER", () => _broadcaster.TakeInAsync(MessageType.SD_CIFT));
-        }
-
-        private void btnSdCiftOut_Click(object sender, EventArgs e)
-        {
-            RunViz("SD Çift AL", () => _broadcaster.TakeOutAsync(MessageType.SD_CIFT));
-        }
-
-        private void btnSdCiftClear_Click(object sender, EventArgs e)
-        {
-            if (!Ui.Confirm("Son Dakika Çift mesajları silinsin mi?")) return;
-            Run("SD Çift temizle", () => _ticker.Clear(SceneConfig.SdCift.ElementSource));
-        }
-
         // ------------------------------------------------------------------ son dakika KJ
 
         private void btnSdKjSend_Click(object sender, EventArgs e)
@@ -302,7 +267,7 @@ namespace HaberturkAnakumandaTicker.UI
         internal void SetDatabaseAvailable(bool available)
         {
             btnSendMain.Enabled = btnSdTekSend.Enabled = btnBirazdanSend.Enabled =
-                btnSdKjSend.Enabled = btnSdCiftSend.Enabled = available;
+                btnSdKjSend.Enabled = available;
         }
 
         internal void UpdateState()

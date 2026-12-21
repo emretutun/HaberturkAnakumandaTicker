@@ -1,4 +1,4 @@
-# Habertürk Anakumanda Ticker 2026
+﻿# Habertürk Anakumanda Ticker 2026
 
 Bu bir test projesidir gerçekliği bulunmamaktadır.
 
@@ -14,12 +14,12 @@ Ana kumandada solda Ana Bant ve Tobleron, ortada Son Dakika, Birazdan ve Az Sonr
 
 | Bölüm | Ne yapar |
 |---|---|
-| **Ana Bant** | Tarih aralığı + kategori başına adet ile yayın listesi oluşturur, elle düzeltilebilir, şablon olarak kaydedilir. Kulakçıklı kategorilerde en az 3 haber zorunlu. **ANA BANDI VER / AL**. |
-| **Son Dakika** | Tek satır (SD Tek), iki satır (SD KJ) ya da büyük çift satır bant (SD Çift). *Listeye ekle* mesajı kaydeder. *Ekle ve yayına ver* kaydeder ve hemen yayınlar. *Yayından al* seçilen bandı kapatır. |
+| **Ana Bant** | Aktif haberleri kategori sırasıyla, her kategoride en yeni önce gösterir. **ANA BANDI VER** ile başlatın. |
+| **Son Dakika** | Tek satır (SD Tek) veya iki satır (SD KJ). *Listeye ekle* mesajı kaydeder. *Ekle ve yayına ver* kaydeder ve hemen yayınlar. *Yayından al* seçilen bandı kapatır. |
 | **Birazdan** | Birazdan bandı, Son Dakika ile aynı akış. |
 | **Tobleron** | Ekonomi verileri (BIST, dolar, euro, altın…). Değerler Viz shared memory'ye yazılır, kutular sırayla döner. DB 2 sn'de bir kontrol edilir; değişen değer ekranda canlı güncellenir, yön (▲/▼) otomatik belirlenir. |
 | **Az Sonra** | Canlı görüntülü ya da logolu sahnede başlığı ve iki satırı önizleyin. VER grafiği ön katmana getirir. GÜNCELLE aynı sahnenin metnini değiştirir. Sahneyi değiştirmeden önce AL ile grafiği kaldırın. |
-| **Sponsor** | 11 sponsor sahnesi (reklam filmi ya da piyasa tablosu). VER ile arka katmanda, canlı pencerenin yerinde oynar; bitince canlı pencere geri yüklenir. Piyasa verisi henüz gönderilmiyor. |
+| **Sponsor** | 11 sponsor sahnesi arka katmanda oynar. Süre bitince canlı pencere geri yüklenir. Yedi piyasa tablosu yerel prova verisi alır. SPONSOR VER veya satıra çift tıklama onay sormadan oynatır. |
 | **Grafikler** | Canlı, lokasyon, sol üst yazı, sosyal medya, dijital saat, akıllı işaretler, seçim sayacı, 29 Ekim logosu, yas modu ve reklam geçişi. Designer'daki düğmeler `SceneConfig.Graphics` içindeki sahne tanımlarına anahtarla bağlanır. |
 | **Yönetim** | Haber, kategori, son dakika / birazdan listeleri, ekonomi verileri, ayarlar ve gelişmiş işlem günlüğü. |
 
@@ -32,14 +32,22 @@ Uygulama açılışta kayıtlı MySQL ayarlarıyla ve Viz hedefiyle otomatik ba�
 
 Grafik ve logo düğmeleri doğrudan Viz'e komut gönderebilir. Sadece ayrı bir test ortamında kullanın.
 
+### Yerel Newscast sitesi
+
+1. Kurulu pakette ASP.NET Core Runtime 8 ile `derlenmis_uygulama/NewscastTest/NewscastTest.exe` çalıştırın. Kaynaktan başlatmak için .NET 8 veya üstü SDK ile `dotnet run --project NewscastTest` kullanın. Site, anakumandanın MySQL bağlantısını okur.
+2. [Haber masasını açın](http://127.0.0.1:5080). Normal haberleri kategoriyle ekleyin. Kapalı ana bandı kumandadan VER ile başlatın. Son dakika ve Birazdan için Yayına ver ve AL kullanılabilir. Aynı katmandaki eski istek tek işlemde kapatılır.
+3. Kayıt tamamlandıktan sonra site `127.0.0.1:5000` bağlantısına ASCII `NEWSCAST/1 REFRESH\n` gönderir. `QUEUED\n` yanıtı bildirimin sıraya alındığını gösterir. Görüntü Viz üzerinden doğrulanır. `NEWSCAST/1 PING\n` yalnızca `PONG\n` döner. Haber metni TCP üzerinden taşınmaz.
+4. Anakumanda açılırken, bağlantı hazır olduğunda, bildirimde ve elle yenilemede güncel kayıtları okur. Periyodik haber sorgusu yoktur. Elle SQL değişiklikleri, geçerlilik tarihinin dolması veya kaçan bildirimler için **Tekrar bildir** kullanın. Bu işlem yeni kayıt eklemez. TCP ve site yalnızca aynı bilgisayara açıktır.
+
 ### Yayına hazırlarken
 
-1. Ana Bant'ta tarih ve adetleri belirleyip **Listele ve seç** düğmesine basın. Kategori başına en yeni 500 kayıt listelenir.
-2. İşaretli haberleri kontrol edip **Listeyi gönder** ile gönderin. Tarih, adet veya şablon değişirse listeyi yeniden oluşturun. Kulakçıklı kategoriden en az üç haber gerekir. Otomatik dolumda yetersiz kategoriler atlanır ve günlüğe yazılır.
-3. **Ana Bandı Ver** ile ekrana alın. SD Tek ve Birazdan aynı katmanı paylaşır. KJ ve SD Çift ikinci katmanı paylaşır. AL yalnızca seçilen bandı kapatır. SD Tek ve Birazdan çıkışında ana haber bandına dönülür.
+1. **ANA BANDI VER** geçerli haberleri okuyup başlatır. Kategori sırası korunur. Kategori içinde önce eklenme tarihi, sonra kayıt numarası azalan sıradadır. Kulakçıklı kategoride üçten az haber varsa o kategori atlanır. Yayında değişen liste otomatik yenilenir.
+2. `ht_ticker` üzerinde `newscast_demo.sql` çalıştırın. **Newscast dinle** açılışta açıktır. Yalnızca `is_debug=1` durumları işlenir.
+3. `status=1` kaydı otomatik verilir. Aynı içerik tekrar tetiklenmez. Değişen metin yenilenir. `status=0` olunca dinleyicinin verdiği içerik alınır. Dinleyici kapatılınca otomatik işlemler durur. F12 dinlemeyi kapatır ve grafikleri alır. Yeniden açıldığında aktif kayıtlar tekrar değerlendirilir.
+4. `SonDakikaTicker` ve `BirazdanTicker` ana katmanı paylaşır. `KJSonDakika` ikinci katmanı kullanır. Her katmanda aynı anda bir türü aktif tutun. Çakışma veya okuma hatasında otomatik komut gönderilmez. Metinler `sd_value1` içinde düz yazı veya JSON dizisi olabilir. KJ alt satırı `sd_value2` alanındadır.
 
-SD KJ üst satırı 40, alt satırı 62, SD Çift metni 120 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
-Serviste dönen içeriğin süresi dolarsa listeyi yenileyip tekrar gönderin. Yönetim'deki tek mesaj gönderiminde pasif veya süresi geçmiş kayıt için ayrıca onay istenir.
+SD KJ üst satırı 40, alt satırı 62 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
+Yönetim'deki tek mesaj gönderiminde pasif veya süresi geçmiş kayıt için ayrıca onay istenir.
 
 Tobleron boş fiyatlı ürünleri atlar. Döngüde fiyatı olan aktif ürün kalmazsa Tobleron kapanır.
 Bağlantı kaybından sonra **Bağlan** ile durumu kontrol edin. Servis yeniden başladıysa listeleri tekrar gönderin ve gerekiyorsa Tobleron döngüsünü **VER** ile başlatın.
@@ -57,6 +65,7 @@ Sahnede olup henüz eklenmeyen grafikler ve yanıt bekleyen sorular: [BILGI_GERE
 ## Kurulum
 
 1. **Veritabanı** için `ht_ticker_db.sql` yalnızca boş test ortamında çalıştırılır. Mevcut kurulumda yeniden çalıştırmayın. V02'de kullanılan beş kategori ayracı okunurken V03 adına çevrilir.
+   Sponsor provası için kurulu `ht_ticker` üzerinde `bist_demo.sql` çalıştırın. Yönetim > BIST 100 ekranında son fiyat, önceki kapanış ve TL hacmini düzenleyin. Yayın Sırası listesinden önizleme için sponsor seçin. VER kayıtları yeniden okur. Tek sayfalılar hacme göre ilk beşi, iki sayfalılar önce artanları sonra düşenleri gösterir. Bitay 4’lü sayfa başına dört hisse gösterir. Ziraat’ın ilk sayfasında dört örnek endeks yer alır. Takip eden sayfalarda yüzdeye göre en çok artan, en çok düşen ve TL hacmine göre en yüksek beşer hisse bulunur. Hacim sıralama ölçütüdür. Gerçek piyasa bağlantısı yoktur.
 2. Veritabanı adresi ve adı `HaberturkAnakumandaTicker/App.config` içinde tanımlıdır. Kayıtlı kullanıcı adı ve parola otomatik kullanılır.
 3. `HaberturkAnakumandaTicker.slnx` dosyasını açıp **Debug** veya **Release** derleyin. Projenin AnyCPU yapılandırması iki durumda da x86 çıktı üretir.
    VizTicker COM interop'u `HaberturkAnakumandaTicker/lib/Interop.VIZTICKERLib.dll` olarak projede.
@@ -71,7 +80,7 @@ Veri yanlışlıkla başka bir engine'e gitse bile oradaki sahnede bu isimler ol
 
 | Ne | Değer |
 |---|---|
-| Scroller Element Source'ları | `LCL_TICKER`, `LCL_SDTEK`, `LCL_BIRAZDAN`, `LCL_SDCIFT`, `LCL_SDKJ`, `LCL_TOBLERON` |
+| Scroller Element Source'ları | `LCL_TICKER`, `LCL_SDTEK`, `LCL_BIRAZDAN`, `LCL_SDKJ`, `LCL_TOBLERON` |
 | Template'ler | `ticker_templates` altında `LCL_…` |
 | Tobleron değer alanı | ControlNum field `LCL_CF_LAST` (her iki kutuda) |
 | Uzak IP alanları | `Reji1IP`–`Reji4IP`, `tcpIP` (2 adet) = `127.0.0.1` |

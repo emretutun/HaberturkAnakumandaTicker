@@ -1,4 +1,5 @@
 ﻿using System;
+using HaberturkAnakumandaTicker.Models;
 using System.Drawing;
 using System.Windows.Forms;
 using HaberturkAnakumandaTicker.Viz;
@@ -49,9 +50,23 @@ namespace HaberturkAnakumandaTicker.UI
             lblTitle.Text = sponsor.Label;
             lblKind.Text = sponsor.Kind + "   ·   Yaklaşık " + Math.Round(sponsor.Seconds) + " sn";
             lblPath.Text = sponsor.Path;
-            lblNote.Text = sponsor.NeedsData
-                ? "Güncel piyasa verisi gönderilmiyor. Örnek değerler görünebilir. Bu sahneyi yalnızca test için kullanın."
-                : "Sponsor canlı pencerenin yerinde oynar. Bittiğinde canlı pencere otomatik olarak geri gelir.";
+            switch (sponsor.Layout)
+            {
+                case BistLayout.Volume5:
+                    lblNote.Text = "TEST • İşlem hacmi en yüksek 5 hisse";
+                    break;
+                case BistLayout.Movers4:
+                case BistLayout.Movers5:
+                    lblNote.Text = "TEST • Önce en çok artan, sonra en çok düşen " +
+                        (sponsor.Layout == BistLayout.Movers4 ? "4" : "5") + " hisse";
+                    break;
+                case BistLayout.Ziraat:
+                    lblNote.Text = "TEST • Endeksler, artanlar, düşenler ve işlem hacmi";
+                    break;
+                default:
+                    lblNote.Text = "Sponsor canlı pencerenin yerinde oynar. Bittiğinde canlı pencere otomatik olarak geri gelir.";
+                    break;
+            }
             lblNote.BackColor = sponsor.NeedsData ? Color.FromArgb(255, 246, 223) : Color.FromArgb(241, 244, 248);
             lblNote.ForeColor = sponsor.NeedsData ? Warning : Idle;
         }
@@ -60,26 +75,17 @@ namespace HaberturkAnakumandaTicker.UI
         {
             if (e.Button != MouseButtons.Left || e.RowIndex < 0 || e.ColumnIndex < 0 || !btnIn.Enabled) return;
             var sponsor = gridSponsors.Rows[e.RowIndex].Tag as SceneConfig.SponsorDef;
-            if (sponsor != null && sponsor == Selected) TakeIn(sponsor, true);
+            if (sponsor != null && sponsor == Selected) TakeIn(sponsor);
         }
 
         private void btnIn_Click(object sender, EventArgs e)
         {
-            TakeIn(Selected, false);
+            TakeIn(Selected);
         }
 
-        private void TakeIn(SceneConfig.SponsorDef sponsor, bool doubleClick)
+        private void TakeIn(SceneConfig.SponsorDef sponsor)
         {
             if (sponsor == null) { Ui.Info("Önce listeden bir sponsor seçin."); return; }
-            if (doubleClick || sponsor.NeedsData)
-            {
-                string question = sponsor.NeedsData
-                    ? "Güncel piyasa verisi gönderilmiyor. Örnek değerler ekranda görünebilir.\n\n" +
-                      sponsor.Label + " test amacıyla oynatılsın mı?"
-                    : sponsor.Label + " yayına verilsin mi?";
-                if (MessageBox.Show(this, question, "Sponsor onayı", MessageBoxButtons.YesNo,
-                        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return;
-            }
             Run(() => _broadcaster.SponsorIn(sponsor));
         }
 

@@ -1,4 +1,4 @@
-# Bilgi gerekenler
+﻿# Bilgi gerekenler
 
 ## V03 için güncel prova listesi
 
@@ -7,7 +7,7 @@ Sayfanın devamındaki eski deneme sonuçları önceki sürüme aittir.
 
 - [ ] Ana katmanda başka sahne varken uygulamayı aç: otomatik bağlantı sahneyi değiştirmemeli. Bağlan düğmesi onay sorup V03'ü yüklemeli. Ana katman boşken V03 sormadan yüklenmeli.
 - [ ] Ana bant, SD Tek ve Birazdan arasında geçiş yap. Yanlış sekmeden AL diğer grafiği kesmemeli. Ticker servisi kesildiğinde Viz bağlantısı açıksa AL çalışmalı.
-- [ ] SD KJ ile SD Çift arasında geçiş yaparken F12'yi dene. KJ ve çift satır katmanının `O` durağını, diğer bantları ve modların korunmasını kontrol et.
+- [ ] SD KJ geçişi sırasında F12'yi dene. KJ katmanının `O` durağını, diğer bantları ve modların korunmasını kontrol et.
 - [ ] Sol üst yazıda `SOL_UST_TEXT$noname`, sosyal medyada `LOGO_SCENE$twitter$TWITTER` arşivde kapalı. VER artık metni tam yola yazıp yalnız bu iç grubu açıyor. Görüntüyü ve reklam dönüşünü kontrol et. Akıllı işaretlerin görünmeme nedeni hâlâ belirsiz.
 - [ ] Az Sonra'da giriş sırasında AL'a bas. Çıkışın 1,20 saniyedeki duraktan sonra oynadığını doğrula.
 - [ ] Sponsorun erken AL, süre sonu ve oynatma hatası sonrasında canlı pencereye dönüşünü kontrol et. Geri dönüş doğrulanamazsa paneldeki uyarıyı ve tekrar AL işlevini dene. Piyasa tabloları örnek veri içerebilir.
@@ -98,7 +98,6 @@ kaynaklanmıyor, grafiği engellemiyor.
 - [x] Grafikler sekmesi: canlı, lokasyon, dijital saat, seçim sayacı, 29 Ekim logo
 - [x] Modlar: yas modu, reklam geçişi
 - [x] TÜMÜNÜ AL (F12)
-- [x] Son dakika çift satır
 - [x] Hedef engine seçimi (üst paneldeki kutu)
 
 Görünmeyen üçü (sol üst yazı, sosyal medya, akıllı işaretler) yukarıdaki bölümde.
@@ -165,7 +164,9 @@ Yanıt bekleyenler (uzmana sorulacak):
 - [ ] **Piyasa verisi nereden geliyor?** Satırlar shared memory'den okunuyor: `/economy/<kod>/` altında
       `orginalDisplayName`, `CF_LAST`, `PCTCHNG`, `price_change`, `decimalVal`, `change`.
       Ziraat'te kodlar dolu (1604, 1603, 3115, 2937, 4106–4120); diğerlerinde örnek kod var (2196, 15),
-      yani satır kodlarını eski anakumanda yazıyor olmalı. Uygulama bu veriyi göndermiyor; satırlar örnek değerle çıkar.
+      Yedi piyasa tablosunda yüklenen arka sahnenin satırları `/ht_ticker_demo/bist/<kod>` altına bağlanır.
+      VER sırasında isimler okunarak doğrulanır. Viz'de her sayfanın fiyat, yüzde, fark ve yönlerini önizlemeyle karşılaştırın.
+      Akyol, tek sayfalık Anker ve Goldman 5, iki sayfalık Anker ve Bitay 5’li 10, Bitay 4’lü 8, Ziraat 19 satır alır.
 - [ ] Başlıklar (`baslik_yazi`, varsayılan "PİYASALARDA BUGÜN") panelden değiştirilecek mi?
 - [ ] Hangi sponsorlar hâlâ kullanılıyor?
 

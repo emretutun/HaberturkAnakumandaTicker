@@ -1,0 +1,121 @@
+﻿<!doctype html>
+<html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Newscast • Haber masası</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f1f4f8;color:#16273e;font:15px/1.45 "Segoe UI",Arial,sans-serif}
+header{background:#102039;color:white}main,.bar{width:min(1180px,94%);margin:auto}
+.bar,.line,.actions,.section,.brand,.tabs{display:flex;align-items:center;gap:12px}.bar,.line,.section{justify-content:space-between}
+.bar{height:72px}.brand{font-size:24px;letter-spacing:-.9px;font-weight:700}.mark{background:#e53544;display:grid;place-items:center;border-radius:9px;width:39px;height:39px}
+.tag,.type,.badge{font-size:11px;font-weight:700;letter-spacing:.7px;padding:4px 9px;border-radius:5px;background:#edf1f6;color:#475a71}
+.tag{background:#ffffff17;color:#dce6f5}.status{color:#ccd9ec;font-size:14px}.status:before,.badge:before{content:"";width:8px;height:8px;border-radius:50%;background:#f9b953;display:inline-block;margin-right:7px}.status.ok:before{background:#4fdaa4}
+h1,h2,p{margin:0}h1{font-size:29px;letter-spacing:-.7px}h2{font-size:18px;letter-spacing:-.25px}.section{margin:27px 0 19px}
+small,.muted{color:#607189;font-size:13px}.workspace{display:grid;grid-template-columns:1.57fr 1fr;gap:19px;align-items:start}
+.card{background:white;border:1px solid #dce3ec;box-shadow:0 2px 5px #12305a06;border-radius:14px;padding:22px;min-width:0}
+button,select,textarea,input{font:inherit;color:inherit;border:1px solid #cdd6e2;background:white;border-radius:8px;padding:10px 14px}
+button{font-weight:600;cursor:pointer;font-size:14px}button:hover{filter:brightness(.95)}button:disabled{opacity:.55;cursor:default}
+button:focus-visible,textarea:focus,select:focus,input:focus{outline:3px solid #afd0fa;outline-offset:1px}
+.tabs{margin:18px 0;gap:5px;flex-wrap:wrap;background:#eef2f7;border-radius:9px;padding:5px}
+.tabs button{flex:1;white-space:nowrap;padding:9px 8px;color:#475a71;background:transparent;border:0}
+.tabs button[aria-pressed=true]{background:white;color:#153e85;box-shadow:0 1px 4px #17375b28}
+label{font-weight:600;font-size:14px;display:block;margin:14px 0 7px}select,input,textarea{width:100%}textarea{resize:vertical;min-height:100px;display:block}
+.preview{background:#112642;display:flex;color:white;border-radius:8px;overflow:hidden;min-height:54px;margin:9px 0 17px;font-size:13px;align-items:stretch}
+.preview b{background:#dc3441;padding:12px;display:flex;align-items:center;max-width:32%;overflow-wrap:anywhere}.preview span{padding:12px;align-self:center;white-space:pre-line;overflow-wrap:anywhere}
+.actions{justify-content:flex-end;flex-wrap:wrap}.primary{background:#1956ae;color:white;border-color:transparent;padding:11px 21px}
+.danger{color:#b02136;border-color:#efc4cc}.primary.air{background:#067651}.entry{border-top:1px solid #e7ecf3;margin-top:15px;padding-top:15px}
+.entry p,.text{overflow-wrap:anywhere;white-space:pre-line;margin:7px 0;color:#425571;font-size:14px}.entry button, .row button{padding:5px 11px;font-size:13px}
+.badge:before{background:#96a5b9;width:6px;height:6px}.badge.on{background:#e2f6ed;color:#07654a}.badge.on:before{background:#079869}
+.feed{margin:19px 0 42px}.row{display:grid;grid-template-columns:90px 136px 1fr 84px;gap:14px;align-items:center;border-top:1px solid #e7ecf3;padding:11px 0}.row:first-child{margin-top:14px}.type{width:fit-content}
+#note{padding:11px 15px;background:#e1edff;border-radius:8px;margin:0 0 15px;color:#14467c}#note.warn{background:#fff0da;color:#874406}
+[hidden]{display:none!important}@media(max-width:950px){.workspace{grid-template-columns:1fr}.row{grid-template-columns:1fr 1fr auto}.row .text{grid-area:2/1/3/4}.bar{height:auto;padding:14px 0;flex-wrap:wrap}.tag{display:none}.card{padding:16px}.section{flex-wrap:wrap}.status{font-size:12px}.brand{font-size:20px}.actions{gap:6px}h1{font-size:24px}}
+</style></head>
+<body>
+<header><div class="bar"><div class="brand"><span class="mark"><svg viewBox="0 0 32 32" width="29" fill="none" stroke="white" stroke-width="3.5"><path d="M6 26V6l20 20V6M14 6h12M6 26h12"/></svg></span>Newscast <span class="tag">YEREL PROVA</span></div><span class="status" id="tcp">Anakumanda kontrol ediliyor</span></div></header>
+<main><div class="section"><div><h1>Haber masası</h1><p class="muted">Habertürk &nbsp; / &nbsp; Ticker ve son dakika</p></div><div class="actions"><button id="reload">↻ Yenile</button><button id="notify">Tekrar bildir</button></div></div>
+<div id="note" role="status" hidden></div>
+<div class="workspace">
+<section class="card"><div class="line"><h2>Haber girişi</h2><small id="mode">Ana bant</small></div>
+<div id="tabs" class="tabs"></div>
+<form id="editor"><div id="catBlock"><label for="cat">Kategori</label><select id="cat"></select></div>
+<div class="line"><label id="label" for="text">Haber metni</label><small id="count"></small></div><textarea id="text" required maxlength="500" placeholder="Yayın metnini yazın…" rows="3"></textarea>
+<div id="kj" hidden><label for="bottom">Alt satır</label><input id="bottom" maxlength="62" placeholder="En fazla 62 karakter"></div>
+<label>Metin önizlemesi</label><div class="preview"><b id="slug"></b><span id="copy"></span></div>
+<div class="actions"><button type="button" id="clear">Temizle</button><button class="primary" id="send">Ana banda ekle</button></div></form></section>
+<section class="card"><h2>Yayın istekleri</h2><p class="muted">Veritabanı durumu · Viz çıkışı ayrıca kontrol edilir.</p><div id="states"></div></section>
+</div>
+<section class="card feed"><div class="line"><h2>Son eklenen haberler</h2><small>Ana bant · Son 30 kayıt</small></div><div id="news"></div></section></main>
+
+<script>
+const $=id=>document.getElementById(id), names={MAIN:"Ana bant",SonDakikaTicker:"SD Tek",KJSonDakika:"SD KJ",BirazdanTicker:"Birazdan"};
+let type="MAIN",busy=false;
+const drafts={};
+function node(tag,text,cls=""){const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
+function button(text,fn,cls){const b=node("button",text,cls);b.type="button";b.onclick=fn;return b}
+function lines(s){try{const x=JSON.parse(s);if(Array.isArray(x))return x.join("\n")}catch{}return s}
+function notice(text,warn=false){$("note").hidden=false;$("note").className=warn?"warn":"";$("note").textContent=text}
+function preview(){
+ $("slug").textContent=type==="MAIN"?($("cat").selectedOptions[0]?.textContent||"HABER"):names[type].toLocaleUpperCase("tr");
+ $("copy").textContent=[$("text").value,type==="KJSonDakika"?$("bottom").value:""].filter(Boolean).join("\n")||"Metin burada görünecek.";
+ $("count").textContent=$("text").value.length+" / "+$("text").maxLength;
+}
+function select(t){
+ drafts[type]=[$("text").value,$("bottom").value];type=t;
+ const main=t==="MAIN",kj=t==="KJSonDakika";
+ $("catBlock").hidden=!main;$("kj").hidden=!kj;
+ $("text").maxLength=kj?40:500;
+ $("label").textContent=kj?"Üst satır":"Haber metni";
+ $("text").value=drafts[t]?.[0]||"";$("bottom").value=drafts[t]?.[1]||"";
+ $("mode").textContent=main?"Kategori sırasıyla":t==="SonDakikaTicker"||t==="BirazdanTicker"?"Ana katman":"Son dakika katmanı";
+ $("send").textContent=main?"Ana banda ekle":"Yayına ver";
+ $("send").classList.toggle("air",!main);
+ for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.textContent===names[t]);
+ preview();
+}
+for(const [k,v] of Object.entries(names))$("tabs").append(button(v,()=>select(k)));
+$("editor").oninput=preview;$("cat").onchange=preview;
+$("clear").onclick=()=>{$("text").value=$("bottom").value="";preview();$("text").focus()};
+function connection(ok){$("tcp").textContent="TCP 5000  ·  "+(ok?"Anakumanda bağlı":"Anakumanda yanıt vermedi");$("tcp").classList.toggle("ok",ok)}
+async function api(path,data){
+ const r=await fetch("/api/"+path,data?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(data)}:{});
+ const result=await r.json().catch(()=>({}));
+ if(!r.ok)throw Error(result.error||"İşlem tamamlanamadı.");
+ return result;
+}
+async function load(){
+ const d=await api("desk");connection(d.connected);
+ const category=$("cat").value;
+ $("cat").replaceChildren(...d.categories.map(([id,title])=>new Option(title,id)));
+ if(d.categories.some(c=>String(c[0])===category))$("cat").value=category;
+ $("states").replaceChildren();
+ for(const [k,v,w,status] of d.states){
+  if(!Object.hasOwn(names,k))continue;
+  const box=node("div","","entry"),line=node("div","","line");
+  line.append(node("strong",names[k]),node("span",status?"AKTİF":"KAPALI",status?"badge on":"badge"));
+  const actions=node("div","","actions");
+  actions.append(button("Düzenle",()=>{select(k);$("text").value=lines(v);$("bottom").value=lines(w);preview();$("text").focus()}));
+  if(status)actions.append(button("AL",()=>write({type:k,action:"off"}),"danger"));
+  box.append(line,node("p",[lines(v),lines(w)].filter(Boolean).join("\n")),actions);$("states").append(box);
+ }
+ $("news").replaceChildren();
+ for(const [id,text,title,stamp,active] of d.news){
+  const row=node("div","","row");
+  row.append(node("small",stamp),node("span",title,"type"),node("div",text,"text"),active?button("Kaldır",()=>write({type:"MAIN",action:"off",id}),"danger"):node("small","Pasif"));
+  $("news").append(row);
+ }
+ preview();
+}
+async function write(data){
+ if(busy)return;
+ busy=true;document.querySelectorAll("button,select,textarea,input").forEach(e=>e.disabled=true);
+ try{
+  const {notified}=await api(data?"write":"notify",data||{});
+  if(data?.action==="on")$("clear").onclick();
+  notice((data?"Kaydedildi. ":"")+(notified?"Bildirim anakumanda kuyruğuna alındı.":"Bildirim ulaşmadı. Dinleyiciyi açıp Tekrar bildir’e basın."),!notified);
+  try{await load()}catch{notice("Liste yenilenemedi. Kayıt durumunu Yenile ile kontrol edin.",true)}
+ }catch(e){notice(e.message,true)}
+ finally{busy=false;document.querySelectorAll("button,select,textarea,input").forEach(e=>e.disabled=false)}
+}
+$("editor").onsubmit=e=>{e.preventDefault();write({type,action:"on",category:Number($("cat").value),text:$("text").value,bottom:$("bottom").value})};
+$("notify").onclick=()=>write(null);
+$("reload").onclick=()=>{load().then(()=>notice("Liste yenilendi.")).catch(e=>notice(e.message,true))};
+select("MAIN");load().catch(e=>notice(e.message,true));
+</script></body></html>

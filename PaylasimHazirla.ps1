@@ -24,13 +24,25 @@ New-Item -ItemType Directory -Path $stage, $bin, $source, $copy | Out-Null
 Get-ChildItem -LiteralPath $release -File -Filter '*.dll' | Copy-Item -Destination $bin
 Copy-Item -LiteralPath (Join-Path $release "$project.exe") -Destination $bin
 Copy-Item -LiteralPath (Join-Path $release "$project.exe.config") -Destination (Join-Path $bin "$project.exe.config")
-foreach ($name in 'ILK_OKU.txt', 'ht_ticker_db.sql', 'BILGI_GEREKENLER.md') {
+$web = Join-Path $PSScriptRoot 'NewscastTest'
+$webBin = Join-Path $bin 'NewscastTest'
+& dotnet publish (Join-Path $web 'NewscastTest.csproj') -c Release -o $webBin --no-restore --nologo
+if ($LASTEXITCODE -ne 0 -or !(Test-Path (Join-Path $webBin 'NewscastTest.exe'))) {
+    throw 'Prova sitesi derlenemedi. Önce dotnet restore NewscastTest çalıştırın.'
+}
+$webSource = New-Item -ItemType Directory -Path (Join-Path $source 'NewscastTest')
+$webProperties = New-Item -ItemType Directory -Path (Join-Path $webSource.FullName 'Properties')
+Copy-Item -LiteralPath (Join-Path $web 'Properties\launchSettings.json') -Destination $webProperties.FullName
+foreach ($file in 'Program.cs','NewscastTest.csproj','index.html') {
+    Copy-Item -LiteralPath (Join-Path $web $file) -Destination $webSource.FullName
+}
+foreach ($name in 'ILK_OKU.txt', 'ht_ticker_db.sql', 'bist_demo.sql', 'newscast_demo.sql', 'BILGI_GEREKENLER.md') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $stage
 }
 
 # Projede kullanılan kaynaklar, testler ve çözüm. Kişisel IDE klasörleri ile bin/obj dışarıda kalır.
 foreach ($name in '.editorconfig', '.gitattributes', '.gitignore', "$project.slnx", 'BILGI_GEREKENLER.md',
-        'README.md', 'ILK_OKU.txt', 'ht_ticker_db.sql', 'PaylasimHazirla.ps1') {
+        'README.md', 'ILK_OKU.txt', 'ht_ticker_db.sql', 'bist_demo.sql', 'newscast_demo.sql', 'PaylasimHazirla.ps1') {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot $name) -Destination $source
 }
 $newTests = New-Item -ItemType Directory -Path (Join-Path $source 'tests')
@@ -61,7 +73,10 @@ try {
     foreach ($file in Get-ChildItem -LiteralPath $bin -File) {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, "derlenmis_uygulama/$($file.Name)") | Out-Null
     }
-    foreach ($name in 'ILK_OKU.txt', 'ht_ticker_db.sql') {
+    foreach ($file in Get-ChildItem -LiteralPath $webBin -File) {
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, $file.FullName, "derlenmis_uygulama/NewscastTest/$($file.Name)") | Out-Null
+    }
+    foreach ($name in 'ILK_OKU.txt', 'ht_ticker_db.sql', 'bist_demo.sql', 'newscast_demo.sql') {
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($zip, (Join-Path $stage $name), $name) | Out-Null
     }
 } finally { $zip.Dispose() }
@@ -71,7 +86,7 @@ if (!$MasaustunuGuncelle) {
     return
 }
 
-# Sadece oluşturduğumuz altı öğeyi değiştir. VIA arşivlerine ve analizlere dokunma.
+# Sadece oluşturduğumuz sekiz öğeyi değiştir. VIA arşivlerine ve analizlere dokunma.
 $desktop = [Environment]::GetFolderPath('DesktopDirectory')
 $root = Join-Path $desktop 'htanakumanda'
 if ($PSScriptRoot.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)) {
@@ -80,7 +95,7 @@ if ($PSScriptRoot.StartsWith($root + '\', [StringComparison]::OrdinalIgnoreCase)
 $backup = Join-Path $env:LOCALAPPDATA "$project\Yedekler\$stamp"
 New-Item -ItemType Directory -Path $backup | Out-Null
 if (!(Test-Path -LiteralPath $root)) { New-Item -ItemType Directory -Path $root | Out-Null }
-$names = @('derlenmis_uygulama','kod','ILK_OKU.txt','ht_ticker_db.sql','BILGI_GEREKENLER.md',$archive)
+$names = @('derlenmis_uygulama','kod','ILK_OKU.txt','ht_ticker_db.sql', 'bist_demo.sql', 'newscast_demo.sql','BILGI_GEREKENLER.md',$archive)
 foreach ($path in $stage,$root,$backup) {
     $dir = Get-Item -LiteralPath $path -Force
     if (!$dir.PSIsContainer -or ($dir.Attributes -band [IO.FileAttributes]::ReparsePoint) -or
