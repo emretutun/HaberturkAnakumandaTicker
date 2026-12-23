@@ -28,16 +28,15 @@ internal static class PlaylistTests
         var ordered = new[] { News(8, 2), News(9, 3), News(4, 2), News(1, 1), News(5, 2), News(7, 3), News(6, 4) };
         string skipped;
         var playable = TickerMessageRepository.SelectAutomatic(categories, ordered, out skipped);
-        Check(skipped.Contains("SPOR (2)") && playable.Select(m => m.Id).SequenceEqual(new[] { 1, 8, 5, 4 }),
-            "Otomatik dolum, kategori sırası, kulakçık alt sınırı ve pasif kategori");
+        Check(skipped == "" && playable.Select(m => m.Id).SequenceEqual(new[] { 1, 9, 7, 8, 5, 4 }),
+            "Otomatik dolum, kategori sırası, kısa kategori ve pasif kategori");
         var groups = TickerPlaylistBuilder.BuildMain(categories, playable);
-        Check(groups.Count == 4 && groups[1].Elements[0].Design == "LCL_DUNYA_IN" &&
-            groups.Select(g => g.Elements.Count).SequenceEqual(new[] { 1, 2, 1, 1 }), "İlk haber önünde tek ayraç");
-        Check(groups[1].Elements[1].Values[0].Value == "Haber 8", "Kategori içi seçim sırası");
+        Check(groups.Count == 6 && groups[1].Elements[0].Design == "LCL_SPOR_IN" && groups[3].Elements[0].Design == "LCL_DUNYA_IN" &&
+            groups.Select(g => g.Elements.Count).SequenceEqual(new[] { 1, 2, 1, 2, 1, 1 }), "İlk haber önünde tek ayraç");
+        Check(groups[3].Elements[1].Values[0].Value == "Haber 8", "Kategori içi seçim sırası");
         ordered[2].CreatedAt = DateTime.Today;
         Check(TickerMessageRepository.SelectAutomatic(categories, ordered, out skipped)
-            .Select(m => m.Id).SequenceEqual(new[] { 1, 4, 8, 5 }), "Tarih önceliği ve aynı saniyede büyük id");
-        Expect<InvalidOperationException>(() => TickerPlaylistBuilder.BuildMain(categories, ordered));
+            .Select(m => m.Id).SequenceEqual(new[] { 1, 9, 7, 4, 8, 5 }), "Tarih önceliği ve aynı saniyede büyük id");
 
         var selected = new[] { News(8, 2) };
         Check(selected[0].MatchesContent(playable.Single(m => m.Id == 8)), "Güncel haber");

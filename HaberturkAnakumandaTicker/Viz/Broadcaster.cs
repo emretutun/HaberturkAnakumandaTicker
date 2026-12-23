@@ -215,7 +215,7 @@ namespace HaberturkAnakumandaTicker.Viz
                 var msgs = new Data.TickerMessageRepository().GetPlayable(MessageType.MAIN, out skipped, cats);
                 if (skipped != "") RaiseLog(skipped);
                 if (msgs.Count == 0)
-                    throw new VizException("Ana bantta yayınlanabilir haber yok. Kulakçıklı kategoride en az 3 haber gerekir.\n" + skipped);
+                    throw new VizException("Ana bantta yayınlanabilir haber yok.");
                 SendMain(TickerPlaylistBuilder.BuildMain(cats, msgs));
                 var h = Log;
                 if (h != null) h("Ana bant boştu, yayındaki " + msgs.Count + " haberle dolduruldu.");

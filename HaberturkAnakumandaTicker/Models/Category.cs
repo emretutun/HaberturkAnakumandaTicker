@@ -16,14 +16,6 @@
         /// <summary>Sahnedeki ayraç template adı (LCL_DUNYA_IN vb.). Boşsa kulakçık yok.</summary>
         public string SeparatorTemplate { get; set; }
 
-        // Kısa kategoride sıradaki ayraç, önceki kulakçığı ekrandan çıkmadan keser.
-        public const int MinPerTaggedCategory = 3;
-
-        public bool TooFewMessages(int count)
-        {
-            return !string.IsNullOrWhiteSpace(SeparatorTemplate) && count > 0 && count < MinPerTaggedCategory;
-        }
-
         public int SortOrder { get; set; }
         public bool IsActive { get; set; }
 

@@ -54,25 +54,18 @@ namespace HaberturkAnakumandaTicker.Data
             return SelectAutomatic(categories ?? new CategoryRepository().GetAll(true), messages, out skipped);
         }
 
-        // Otomatik dolumda yetersiz kategoriyi atla, diğer kategorilerin yayınını engelleme.
+        // Kategori başına haber sayısı alt sınırı yok. skipped şimdilik hep boş döner.
         internal static List<TickerMessage> SelectAutomatic(IEnumerable<Category> categories,
             IEnumerable<TickerMessage> playable, out string skipped)
         {
             var byCategory = playable.OrderByDescending(m => m.CreatedAt).ThenByDescending(m => m.Id)
                 .ToLookup(m => m.CategoryId);
             var result = new List<TickerMessage>();
-            var missing = new List<string>();
             foreach (var c in categories.Where(c => c.IsActive).OrderBy(c => c.SortOrder).ThenBy(c => c.Id))
             {
-                var items = byCategory[c.Id];
-                int count = items.Count();
-                if (c.TooFewMessages(count))
-                    missing.Add(c.Title + " (" + count + ")");
-                else
-                    result.AddRange(items);
+                result.AddRange(byCategory[c.Id]);
             }
-            skipped = missing.Count == 0 ? "" : string.Join(", ", missing) +
-                " için gerekli " + Category.MinPerTaggedCategory + " haber bulunmadığından bu kategoriler atlandı.";
+            skipped = "";
             return result;
         }
 

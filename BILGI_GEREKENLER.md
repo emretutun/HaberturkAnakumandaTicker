@@ -170,6 +170,19 @@ Yanıt bekleyenler (uzmana sorulacak):
 - [ ] Başlıklar (`baslik_yazi`, varsayılan "PİYASALARDA BUGÜN") panelden değiştirilecek mi?
 - [ ] Hangi sponsorlar hâlâ kullanılıyor?
 
+## Kulakçık kısa haberde erken kapanıyor — karar bekliyor
+
+- **Belirti:** Bir kategorinin haberi çok kısaysa kulakçığı açılır açılmaz kapanıyor. Örnek: kısa bir spor
+  haberinin hemen ardından gündem geliyorsa spor kulakçığı kaybolup gündem açılıyor, spor haberi hâlâ ekranda.
+- **Neden (sahne):** Her kategori ayracı (`LCL_SPOR_IN` vb.) banda sağdan **girdiği anda** kendi director'ını
+  oynatıyor; bu director `KULAKCIKLAR$<kategori>` için START, diğer dördü için CONTINUE REVERSE gönderiyor.
+  Kulakçık haberin ekrandaki yerine göre değil, ayracın girişine göre değişiyor. Kulakçık animasyonu 0,6 sn.
+- **Uygulamada:** Kategori başına en az 3 haber kuralı 2026-12-23'te kaldırıldı; sınır yok, operatör kısa girmemeye dikkat edecek.
+- [ ] **Uzmana sorulacak:** Ayraç kulakçığı girişte değil, bandın sol tarafına (kulakçığın durduğu yere)
+      ulaştığında tetikleyebilir mi? Böyle olursa haber uzunluğu fark etmez.
+- [ ] Sahne değişmezse uygulama tarafındaki seçenekler: kısa kategorinin haberlerini yeterli genişliğe kadar
+      otomatik tekrarlamak (öneri) ya da kısa kategoride bant hızını düşürmek (riskli, engine'de denenmeli).
+
 ## Sıradaki sahneler
 
 - [x] Az sonra klasörü (4 sahne): canlı ve logolu eklendi, denendi

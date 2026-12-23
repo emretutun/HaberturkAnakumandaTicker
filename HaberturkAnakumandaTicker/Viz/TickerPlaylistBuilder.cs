@@ -27,8 +27,6 @@ namespace HaberturkAnakumandaTicker.Viz
                 if (items.Any() && !string.IsNullOrWhiteSpace(cat.SeparatorTemplate) &&
                     !cat.SeparatorTemplate.StartsWith("LCL_", StringComparison.Ordinal))
                     throw new InvalidOperationException(cat.Title + " için V03 ayraç şablonunu seçin.");
-                if (cat.TooFewMessages(items.Count()))
-                    throw new InvalidOperationException(cat.Title + " için en az " + Category.MinPerTaggedCategory + " haber gerekli.");
                 bool first = true;
                 // SelectAutomatic her kategoride en yeni haberi öne alır.
                 foreach (var m in items)

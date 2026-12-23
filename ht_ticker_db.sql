@@ -97,7 +97,7 @@ INSERT INTO categories (code, title, separator_template, sort_order) VALUES
   ('EKONOMI', 'EKONOMİ',  'LCL_EKONOMI_IN', 5),
   ('HAVAYOL', 'HAVAYOLU', 'LCL_HAVAYOL_IN', 6);
 
--- Örnek şablona 10 genel haber, her kulakçıklı kategoriye en az 3 haber gerekir.
+-- Örnek şablon için 10 genel haber ve her kulakçıklı kategoriye 3 haber eklenir.
 INSERT INTO ticker_messages (message_type, category_id, text1, sort_order)
 WITH RECURSIVE sira (n) AS (
   SELECT 1 UNION ALL SELECT n + 1 FROM sira WHERE n < 10
