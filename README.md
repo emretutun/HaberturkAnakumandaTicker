@@ -104,10 +104,11 @@ Normal uygulamada düzenleme ekranı otomasyonu durdurmaz. İzole denemeler içi
 
 ### Yayına hazırlarken
 
-1. **ANA BANDI VER** geçerli haberleri okuyup başlatır. Kategori sırası korunur. Kategori içinde önce eklenme tarihi, sonra kayıt numarası azalan sıradadır. Kulakçıklı kategoride üçten az haber varsa o kategori atlanır. Yayında değişen liste otomatik yenilenir.
+1. **ANA BANDI VER** geçerli haberleri okuyup başlatır. Kategori sırası korunur. Kategori içinde önce eklenme tarihi, sonra kayıt numarası azalan sıradadır. Yayında değişen liste otomatik yenilenir.
 2. `ht_ticker` üzerinde `newscast_demo.sql` çalıştırın. **Newscast dinle** açılışta açıktır. Yalnızca `is_debug=1` durumları işlenir.
 3. `status=1` kaydı otomatik verilir. Aynı içerik tekrar tetiklenmez. Değişen metin yenilenir. `status=0` olunca dinleyicinin verdiği içerik alınır. Dinleyici kapatılınca otomatik işlemler durur. F12 dinlemeyi kapatır ve grafikleri alır. Yeniden açıldığında aktif kayıtlar tekrar değerlendirilir.
 4. `SonDakikaTicker` ve `BirazdanTicker` ana katmanı paylaşır. `KJSonDakika` ikinci katmanı kullanır. Her katmanda aynı anda bir türü aktif tutun. Çakışma veya okuma hatasında otomatik komut gönderilmez. Metinler `sd_value1` içinde düz yazı veya JSON dizisi olabilir. KJ alt satırı `sd_value2` alanındadır.
+5. `AzSonraLogolu` ve `AzSonraCanli` az sonra grafiğini ön katmanda verir; üst satır `sd_value1`, isteğe bağlı alt satır `sd_value2` alanındadır. İkisinden yalnızca biri aktif olabilir. `AzSonraVideo` video kaynağı tanımlanana kadar reddedilir. Bu tür adları prova içindir.
 
 SD KJ üst satırı 40, alt satırı 62 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
 Yönetim'deki tek mesaj gönderiminde pasif veya süresi geçmiş kayıt için ayrıca onay istenir.

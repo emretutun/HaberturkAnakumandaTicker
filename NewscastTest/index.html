@@ -45,7 +45,7 @@ label{font-weight:600;font-size:14px;display:block;margin:14px 0 7px}select,inpu
 <section class="card feed"><div class="line"><h2>Son eklenen haberler</h2><small>Ana bant · Son 30 kayıt</small></div><div id="news"></div></section></main>
 
 <script>
-const $=id=>document.getElementById(id), names={MAIN:"Ana bant",SonDakikaTicker:"SD Tek",KJSonDakika:"SD KJ",BirazdanTicker:"Birazdan"};
+const $=id=>document.getElementById(id), names={MAIN:"Ana bant",SonDakikaTicker:"SD Tek",KJSonDakika:"SD KJ",BirazdanTicker:"Birazdan",AzSonraLogolu:"Az Sonra Logolu",AzSonraCanli:"Az Sonra Canlı"};
 let type="MAIN",busy=false;
 const drafts={};
 function node(tag,text,cls=""){const n=document.createElement(tag);n.className=cls;n.textContent=text;return n}
@@ -54,17 +54,18 @@ function lines(s){try{const x=JSON.parse(s);if(Array.isArray(x))return x.join("\
 function notice(text,warn=false){$("note").hidden=false;$("note").className=warn?"warn":"";$("note").textContent=text}
 function preview(){
  $("slug").textContent=type==="MAIN"?($("cat").selectedOptions[0]?.textContent||"HABER"):names[type].toLocaleUpperCase("tr");
- $("copy").textContent=[$("text").value,type==="KJSonDakika"?$("bottom").value:""].filter(Boolean).join("\n")||"Metin burada görünecek.";
+ $("copy").textContent=[$("text").value,type==="KJSonDakika"||type.startsWith("AzSonra")?$("bottom").value:""].filter(Boolean).join("\n")||"Metin burada görünecek.";
  $("count").textContent=$("text").value.length+" / "+$("text").maxLength;
 }
 function select(t){
  drafts[type]=[$("text").value,$("bottom").value];type=t;
- const main=t==="MAIN",kj=t==="KJSonDakika";
- $("catBlock").hidden=!main;$("kj").hidden=!kj;
- $("text").maxLength=kj?40:500;
- $("label").textContent=kj?"Üst satır":"Haber metni";
+ const main=t==="MAIN",kj=t==="KJSonDakika",az=t.startsWith("AzSonra");
+ $("catBlock").hidden=!main;$("kj").hidden=!kj&&!az;
+ $("text").maxLength=kj?40:500;$("bottom").maxLength=kj?62:500;
+ $("bottom").placeholder=kj?"En fazla 62 karakter":"İsteğe bağlı";
+ $("label").textContent=kj||az?"Üst satır":"Haber metni";
  $("text").value=drafts[t]?.[0]||"";$("bottom").value=drafts[t]?.[1]||"";
- $("mode").textContent=main?"Kategori sırasıyla":t==="SonDakikaTicker"||t==="BirazdanTicker"?"Ana katman":"Son dakika katmanı";
+ $("mode").textContent=main?"Kategori sırasıyla":t==="SonDakikaTicker"||t==="BirazdanTicker"?"Ana katman":az?"Ön katman":"Son dakika katmanı";
  $("send").textContent=main?"Ana banda ekle":"Yayına ver";
  $("send").classList.toggle("air",!main);
  for(const b of $("tabs").children)b.setAttribute("aria-pressed",b.textContent===names[t]);

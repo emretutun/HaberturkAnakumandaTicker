@@ -72,6 +72,7 @@ namespace HaberturkAnakumandaTicker
 
             _graphics.Initialize(_broadcaster);
             _azSonra.Initialize(_broadcaster);
+            playlistControl.AzSonraChanged += _azSonra.ShowNewscast;
             _sponsor.Initialize(_broadcaster);
 
             // Yönetim sekmeleri

@@ -183,6 +183,12 @@ Yanıt bekleyenler (uzmana sorulacak):
 - [ ] Sahne değişmezse uygulama tarafındaki seçenekler: kısa kategorinin haberlerini yeterli genişliğe kadar
       otomatik tekrarlamak (öneri) ya da kısa kategoride bant hızını düşürmek (riskli, engine'de denenmeli).
 
+## Newscast az sonra — logolu ve canlı eklendi, video bekliyor
+
+- 2026-12-23: Newscast dinleyicisi `AzSonraLogolu` ve `AzSonraCanli` kayıtlarını ön katmanda veriyor, metin değişince güncelliyor, `status=0` olunca alıyor. Engine'de denenecek.
+- [ ] **Uzmana sorulacak:** Gerçek Newscast'te az sonra kayıtları `tbl_son_dakika_state` içinde hangi `sd_type` adlarıyla ve hangi alanlarla geliyor? Şimdiki adlar prova için uyduruldu.
+- [ ] Az sonra video (`AZ_SONRA_CLIP_v03`): video dosyasının nereden geleceği belli olunca eklenecek. `AzSonraVideo` kaydı şimdilik hata verir.
+
 ## Sıradaki sahneler
 
 - [x] Az sonra klasörü (4 sahne): canlı ve logolu eklendi, denendi

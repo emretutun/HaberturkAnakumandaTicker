@@ -29,7 +29,7 @@ namespace HaberturkAnakumandaTicker.Viz
         public event Action<string> Log;
         public event Action<bool> SonDakikaBusyChanged;
         private CancellationTokenSource _sdTransition;
-
+ 
         public bool IsReady
         {
             get { return Viz.IsConnected && (Ticker.IsConnected || !Viz.IsLocal); }

@@ -28,6 +28,7 @@ using var reader = new StreamReader(page);
 var html = reader.ReadToEnd();
 var layers = new Dictionary<string,string> {
     ["SonDakikaTicker"] = "BirazdanTicker", ["BirazdanTicker"] = "SonDakikaTicker",
+    ["AzSonraLogolu"] = "AzSonraCanli", ["AzSonraCanli"] = "AzSonraLogolu",
 };
 app.Use(async (ctx,next) => {
     var r = ctx.Request;
@@ -52,7 +53,7 @@ app.MapGet("/api/desk", async () => {
     await using var db = new MySqlConnection(cs);
     await db.OpenAsync();
     var categories = await Rows(db,"SELECT id,title FROM categories WHERE is_active=1 ORDER BY sort_order,id");
-    var states = await Rows(db,"SELECT sd_type,sd_value1,sd_value2,status FROM tbl_son_dakika_state WHERE is_debug=1 AND sd_type IN ('SonDakikaTicker','BirazdanTicker','KJSonDakika') ORDER BY sd_type");
+    var states = await Rows(db,"SELECT sd_type,sd_value1,sd_value2,status FROM tbl_son_dakika_state WHERE is_debug=1 AND sd_type IN ('SonDakikaTicker','BirazdanTicker','KJSonDakika','AzSonraLogolu','AzSonraCanli') ORDER BY sd_type");
     var news = await Rows(db,@"SELECT m.id,m.text1,c.title,DATE_FORMAT(m.created_at,'%d.%m %H:%i') AS stamp,
         m.is_active FROM ticker_messages m JOIN categories c ON c.id=m.category_id
         WHERE m.message_type='MAIN' ORDER BY m.created_at DESC,m.id DESC LIMIT 30");
@@ -61,12 +62,12 @@ app.MapGet("/api/desk", async () => {
 app.MapPost("/api/notify", async () => Results.Ok(new { notified = await Signal(false) }));
 app.MapPost("/api/write", async (Edit edit) => {
     string key = edit.Type ?? "", text = (edit.Text ?? "").Trim(), bottom = (edit.Bottom ?? "").Trim();
-    bool main = key == "MAIN", kj = key == "KJSonDakika";
+    bool main = key == "MAIN", kj = key == "KJSonDakika", two = kj || key.StartsWith("AzSonra", StringComparison.Ordinal);
     if (!main && !kj && !layers.ContainsKey(key)) return Invalid("Geçersiz tür.");
     if (edit.Action != "on" && edit.Action != "off") return Invalid("İşlem seçin.");
     bool on = edit.Action == "on";
     if (on && (!Valid(text, kj ? 40 : 500) ||
-        (kj && bottom.Length != 0 && !Valid(bottom, 62))))
+        (two && bottom.Length != 0 && !Valid(bottom, kj ? 62 : 500))))
         return Invalid("Metni ve karakter sınırını kontrol edin.");
     await using var db = new MySqlConnection(cs);
     await db.OpenAsync();
@@ -94,7 +95,7 @@ app.MapPost("/api/write", async (Edit edit) => {
             cmd.CommandText = @"UPDATE tbl_son_dakika_state SET status=1,sd_value1=@text,sd_value2=@bottom
                 WHERE is_debug=1 AND sd_type=@key";
             cmd.Parameters.AddWithValue("@text", JsonSerializer.Serialize(new[]{text}));
-            cmd.Parameters.AddWithValue("@bottom", kj ? JsonSerializer.Serialize(new[]{bottom}) : DBNull.Value);
+            cmd.Parameters.AddWithValue("@bottom", two ? JsonSerializer.Serialize(new[]{bottom}) : DBNull.Value);
         } else {
             cmd.CommandText = "UPDATE tbl_son_dakika_state SET status=0 WHERE is_debug=1 AND sd_type=@key";
             cmd.Parameters.AddWithValue("@key", key);

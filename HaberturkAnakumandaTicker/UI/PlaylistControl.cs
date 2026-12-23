@@ -18,6 +18,12 @@ namespace HaberturkAnakumandaTicker.UI
         private Func<bool> _allowed;
         private NewscastTcp _tcp;
         private int _generation;
+        // Aynı aktif az sonra kaydı yeniden VER tetiklemez. AL yalnızca dinleyicinin verdiği grafik içindir.
+        private AzSonraRequest _azSeen;
+        private bool _azOwned;
+
+        /// <summary>Dinleyici az sonra'yı verdi, güncelledi ya da aldı (Az Sonra sekmesi durumunu yeniler).</summary>
+        internal event Action<AzSonraRequest> AzSonraChanged;
 
         public PlaylistControl() { InitializeComponent(); }
 
@@ -134,6 +140,7 @@ namespace HaberturkAnakumandaTicker.UI
                 });
                 _tcp = source;
                 _listener.Recheck();
+                _azSeen = null;
                 lblFeed.Text = "TCP 5000 • Dinleniyor";
                 RequestRefresh();
             }
@@ -176,12 +183,26 @@ namespace HaberturkAnakumandaTicker.UI
                     {
                         var active = await Task.Run(NewscastFeed.Read);
                         if (!current()) return;
+                        AzSonraRequest az = null;
+                        string azNote = null;
+                        try { az = await Task.Run(NewscastFeed.ReadAzSonra); }
+                        catch (Exception ex) { azNote = Ui.FriendlyError(ex); }
+                        if (!current()) return;
                         if (ready() && _broadcaster.ReadLayerStates() != null)
                         {
                             _listener.CheckSources(type => _broadcaster.Ticker.HasData(SceneConfig.For(type).ElementSource));
                             await _listener.ApplyAsync(active, PublishAsync, RemoveAsync, ready);
                             if (!current()) return;
-                            lblFeed.Text = "TCP 5000 • " + (active.Count == 0 ? "Beklemede" : string.Join(", ", active.Keys));
+                            if (azNote == null && ready())
+                            {
+                                try { await ApplyAzSonraAsync(az, ready); }
+                                catch (Exception ex) { azNote = Ui.FriendlyError(ex); }
+                                if (!current()) return;
+                            }
+                            var shown = active.Keys.Select(k => k.ToString()).ToList();
+                            if (az != null) shown.Add("Az sonra");
+                            lblFeed.Text = "TCP 5000 • " + (shown.Count == 0 ? "Beklemede" : string.Join(", ", shown)) +
+                                (azNote == null ? "" : " • " + azNote);
                         }
                         else lblFeed.Text = "TCP 5000 • Viz bekleniyor";
                     }
@@ -200,6 +221,33 @@ namespace HaberturkAnakumandaTicker.UI
             }
             catch (Exception ex) { if (current()) lblSummary.Text = Ui.FriendlyError(ex); }
 
+        }
+
+        private async Task ApplyAzSonraAsync(AzSonraRequest request, Func<bool> ready)
+        {
+            if (request == null)
+            {
+                if (!_azOwned) { _azSeen = null; return; }
+                _broadcaster.AzSonraOut();
+                _azOwned = false;
+                _azSeen = null;
+            }
+            else
+            {
+                if (request.SameAs(_azSeen)) return;
+                // Canlıdan logoluya (ya da tersi) geçişte önce kendi verdiğimiz grafiği al, çıkış bitince yenisini ver.
+                if (_azOwned && _broadcaster.IsAzSonraOn() && _broadcaster.AzSonraLoadedScene() != request.Scene)
+                {
+                    _broadcaster.AzSonraOut();
+                    _azOwned = false;
+                    await Task.Delay(2100);
+                    if (!ready()) return;
+                }
+                _broadcaster.AzSonraIn(request.Scene, "", request.Top, request.Bottom);
+                _azSeen = request;
+                _azOwned = true;
+            }
+            AzSonraChanged?.Invoke(request);
         }
 
         private async Task PublishAsync(MessageType type, List<TickerMessage> messages)

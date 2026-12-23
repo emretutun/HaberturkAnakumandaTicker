@@ -81,6 +81,21 @@ namespace HaberturkAnakumandaTicker.UI
             _broadcaster.AzSonraIn(SelectedScene, txtHeader.Text, txtTop.Text, txtBottom.Text);
         }
 
+        /// <summary>Newscast dinleyicisinin verdiği kaydı panelde gösterir (null: Newscast aldı). Yayın durumunu yeniler.</summary>
+        internal void ShowNewscast(Data.AzSonraRequest request)
+        {
+            if (request != null)
+            {
+                rbLogo.Checked = request.Scene == (string)rbLogo.Tag;
+                rbLive.Checked = !rbLogo.Checked;
+                txtHeader.Text = SceneConfig.AzSonraDefaultHeader;
+                txtTop.Text = request.Top;
+                txtBottom.Text = request.Bottom;
+                UpdatePreview();
+            }
+            RefreshState();
+        }
+
         public void ReloadData()
         {
             RefreshState();

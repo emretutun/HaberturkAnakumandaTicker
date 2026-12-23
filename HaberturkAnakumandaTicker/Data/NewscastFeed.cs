@@ -19,7 +19,7 @@ namespace HaberturkAnakumandaTicker.Data
         {
             var result = new Dictionary<MessageType,List<TickerMessage>>();
             using (var cmd = new MySqlCommand(@"SELECT sd_type, sd_value1, sd_value2
-                FROM tbl_son_dakika_state WHERE is_debug=1 AND status=1 ORDER BY sd_type", db))
+                FROM tbl_son_dakika_state WHERE is_debug=1 AND status=1 AND sd_type NOT LIKE 'AzSonra%' ORDER BY sd_type", db))
             {
                 cmd.CommandTimeout = 3;
                 using (var reader = cmd.ExecuteReader())
@@ -57,11 +57,58 @@ namespace HaberturkAnakumandaTicker.Data
             result.Add(type, messages);
         }
 
+        /// <summary>Aktif az sonra isteği (yoksa null). Ticker kayıtlarından ayrı okunur; ön katmanda oynar.</summary>
+        internal static AzSonraRequest ReadAzSonra()
+        {
+            using (var db = Db.Open())
+            using (var cmd = new MySqlCommand(@"SELECT sd_type, sd_value1, sd_value2
+                FROM tbl_son_dakika_state WHERE is_debug=1 AND status=1 AND sd_type LIKE 'AzSonra%' ORDER BY sd_type", db))
+            {
+                cmd.CommandTimeout = 3;
+                AzSonraRequest result = null;
+                using (var reader = cmd.ExecuteReader())
+                    while (reader.Read())
+                        result = AzSonra(result, reader.GetString(0), reader.GetString(1), reader.IsDBNull(2) ? null : reader.GetString(2));
+                return result;
+            }
+        }
+
+        // Tür adları prova içindir; gerçek Newscast adları öğrenilince yalnızca burası değişir.
+        internal static AzSonraRequest AzSonra(AzSonraRequest current, string key, string text, string bottom)
+        {
+            string scene;
+            switch (key)
+            {
+                case "AzSonraCanli": scene = SceneConfig.AzSonraScenes[0][0]; break;
+                case "AzSonraLogolu": scene = SceneConfig.AzSonraScenes[1][0]; break;
+                case "AzSonraVideo":
+                    throw new InvalidOperationException("Az sonra video için video kaynağı henüz tanımlı değil.");
+                default: throw new InvalidOperationException("Tanımsız Newscast türü: " + key);
+            }
+            if (current != null)
+                throw new InvalidOperationException("Aynı anda iki aktif az sonra kaydı var: " + key);
+            var top = Lines(text);
+            var low = Lines(bottom);
+            if (top.Length != 1 || low.Length != 1 || string.IsNullOrWhiteSpace(top[0]))
+                throw new InvalidOperationException("Newscast satır sayısını kontrol edin: " + key);
+            return new AzSonraRequest { Scene = scene, Top = top[0].Trim(), Bottom = (low[0] ?? "").Trim() };
+        }
+
         private static string[] Lines(string value)
         {
             if (value != null && value.TrimStart().StartsWith("[", StringComparison.Ordinal))
                 return new JavaScriptSerializer().Deserialize<string[]>(value);
             return new[] { value };
+        }
+    }
+
+    internal sealed class AzSonraRequest
+    {
+        internal string Scene, Top, Bottom;
+
+        internal bool SameAs(AzSonraRequest other)
+        {
+            return other != null && Scene == other.Scene && Top == other.Top && Bottom == other.Bottom;
         }
     }
 

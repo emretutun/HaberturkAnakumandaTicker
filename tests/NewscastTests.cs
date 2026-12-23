@@ -40,6 +40,15 @@ internal static class NewscastTests
         var parsed = new Dictionary<MessageType,List<TickerMessage>>();
         NewscastFeed.Add(parsed, "KJSonDakika", "[\"\\u00dcst\"]", "[\"Alt\"]");
         if (parsed[MessageType.SD_KJ].Single().Text1 != "Üst") throw new Exception("KJ metni");
+        var az = NewscastFeed.AzSonra(null, "AzSonraLogolu", "[\"\u00dcst\"]", null);
+        if (az.Scene != SceneConfig.AzSonraScenes[1][0] || az.Top != "Üst" || az.Bottom != "" ||
+            !az.SameAs(NewscastFeed.AzSonra(null, "AzSonraLogolu", "Üst", "[\"\"]")) ||
+            az.SameAs(NewscastFeed.AzSonra(null, "AzSonraCanli", "Üst", null)))
+            throw new Exception("Az sonra kaydı");
+        foreach (var bad in new Action[] { () => NewscastFeed.AzSonra(az, "AzSonraCanli", "İkinci", null),
+            () => NewscastFeed.AzSonra(null, "AzSonraVideo", "Video", null), () => NewscastFeed.AzSonra(null, "AzSonraLogolu", " ", null) })
+            try { bad(); throw new Exception("Geçersiz az sonra kaydı kabul edildi"); }
+            catch (InvalidOperationException) { }
         var listener = new NewscastListener();
         var state = new Dictionary<MessageType,List<TickerMessage>>();
         var actions = new List<string>();

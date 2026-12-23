@@ -15,8 +15,8 @@ Uygulama Viz Engine'e gerçek komutlar gönderir. Canlı yayında kullanmayın.
    ortamında ht_ticker_db.sql dosyasını MySQL Workbench'te açıp tamamını
    çalıştırın. Bu işlem ht_ticker veritabanını ve örnek kayıtları oluşturur.
    Mevcut bir veritabanında bu dosyayı yeniden çalıştırmayın.
-   Newscast provası için newscast_demo.sql çalıştırın. Bu dosya üç
-   kapalı test kaydı ekler. Mevcut kayıtlara dokunmaz.
+   Newscast provası için newscast_demo.sql çalıştırın. Bu dosya beş
+   kapalı test kaydı ekler (az sonra logolu ve canlı dahil). Mevcut kayıtlara dokunmaz.
    Sponsor provası için ardından bist_demo.sql çalıştırın. ht_ticker zaten
    kuruluysa yalnızca bist_demo.sql yeterlidir. Mevcut fiyatlar korunur.
    Yönetim > BIST 100 ekranında kayıt seçip Kaydet ve sırala düğmesine

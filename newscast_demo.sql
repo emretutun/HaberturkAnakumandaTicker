@@ -14,7 +14,9 @@ CREATE TABLE IF NOT EXISTS tbl_son_dakika_state (
 INSERT INTO tbl_son_dakika_state (sd_type, sd_value1, sd_value2) VALUES
 ('SonDakikaTicker', '["TEST • SON DAKİKA"]', NULL),
 ('BirazdanTicker', '["TEST • BİRAZDAN"]', NULL),
-('KJSonDakika', 'TEST • SON DAKİKA', 'ÖRNEK ALT SATIR')
+('KJSonDakika', 'TEST • SON DAKİKA', 'ÖRNEK ALT SATIR'),
+('AzSonraLogolu', '["TEST • AZ SONRA LOGOLU"]', '["ÖRNEK ALT SATIR"]'),
+('AzSonraCanli', '["TEST • AZ SONRA CANLI"]', '["ÖRNEK ALT SATIR"]')
 ON DUPLICATE KEY UPDATE sd_type=tbl_son_dakika_state.sd_type;
 
 -- Workbench'te denemek için yalnızca istenen satırı yorumdan çıkarıp çalıştırın.
