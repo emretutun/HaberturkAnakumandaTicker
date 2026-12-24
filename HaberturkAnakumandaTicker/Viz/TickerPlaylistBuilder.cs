@@ -49,6 +49,13 @@ namespace HaberturkAnakumandaTicker.Viz
         /// <summary>Tek template'li tipler (SD_TEK, BIRAZDAN, SD_KJ).</summary>
         public static List<TickerGroup> BuildSimple(MessageType type, IEnumerable<TickerMessage> playable)
         {
+            return BuildSimple(type, playable, -1);
+        }
+
+        /// <summary><paramref name="repeat"/>: her mesaj kaç kez gösterilsin (-1 = sürekli).</summary>
+        public static List<TickerGroup> BuildSimple(MessageType type, IEnumerable<TickerMessage> playable, int repeat)
+        {
+            if (repeat == 0 || repeat < -1) throw new ArgumentOutOfRangeException(nameof(repeat));
             var def = SceneConfig.For(type);
             if (def == null || type == MessageType.MAIN)
                 throw new ArgumentException("Tek şablonlu bant tipi seçin.");
@@ -59,7 +66,7 @@ namespace HaberturkAnakumandaTicker.Viz
                 if (m.MessageType != type)
                     throw new ArgumentException("Seçili mesajın tipi hedef bantla uyuşmuyor.");
                 m.ValidateText();
-                var e = new TickerElement(1, def.Template).Value(def.Label1, m.Text1);
+                var e = new TickerElement(1, def.Template) { Ttl = repeat }.Value(def.Label1, m.Text1);
                 if (type == MessageType.SD_KJ)
                 {
                     e.Value(def.Label2, m.Text2 ?? "");

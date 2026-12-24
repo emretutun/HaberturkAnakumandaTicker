@@ -26,7 +26,16 @@ namespace HaberturkAnakumandaTicker.UI
             InitializeComponent();
             if (LicenseManager.UsageMode == LicenseUsageMode.Designtime) return;
             cmbBumper.SelectedIndex = 0;
+            cmbRepeat.SelectedIndex = 0;
             ApplyMode();
+        }
+
+        private static readonly int[] RepeatCounts = { -1, 1, 3, 5 };
+
+        /// <summary>Seçili tekrar sayısı; -1 = operatör alana kadar döner. KJ bandında kullanılmaz.</summary>
+        private int Repeat
+        {
+            get { return IsKj ? -1 : RepeatCounts[Math.Max(0, cmbRepeat.SelectedIndex)]; }
         }
 
         internal void SetDatabaseAvailable(bool available)
@@ -53,6 +62,12 @@ namespace HaberturkAnakumandaTicker.UI
                 if (_lastSent != null && SceneConfig.For(_lastSent.MessageType).ElementSource == source)
                     _lastSent = null;
             };
+            _broadcaster.AutoTakenOut += type =>
+            {
+                if (IsDisposed || type != CurrentType) return;
+                try { RefreshOnAir(_broadcaster.ReadLayerStates()); }
+                catch (VizException) { /* durum bir sonraki yenilemede okunur */ }
+            };
         }
 
         /// <summary>Şu an seçili mesaj tipi.</summary>
@@ -76,6 +91,7 @@ namespace HaberturkAnakumandaTicker.UI
             lblText1.Text = IsKj ? "Üst satır" : "Metin";
             lblText2.Visible = txtText2.Visible = lblCount2.Visible = IsKj;
             lblBumper.Visible = cmbBumper.Visible = IsKj;
+            lblRepeat.Visible = cmbRepeat.Visible = !IsKj;
             lblListHint.Visible = !IsKj;
             colText1.HeaderText = IsKj ? "Üst satır" : "Metin";
             colText2.Visible = colBumper.Visible = IsKj;
@@ -279,7 +295,7 @@ namespace HaberturkAnakumandaTicker.UI
             {
                 if (m.MessageType != CurrentType) throw new VizException("Mesaj tipi değişti. Yeniden seçin.");
                 m = _repo.RequireCurrent(m);
-                _broadcaster.Send(m.MessageType, new[] { m });
+                _broadcaster.Send(m.MessageType, new[] { m }, Repeat);
                 await _broadcaster.TakeInAsync(m.MessageType);
                 _lastSent = m;
                 RefreshOnAir(_broadcaster.ReadLayerStates());

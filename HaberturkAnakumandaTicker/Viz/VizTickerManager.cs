@@ -117,11 +117,64 @@ namespace HaberturkAnakumandaTicker.Viz
             return IsConnected && _filled.Contains(tickerName);
         }
 
+        /// <summary>Son başarılı bağlantının adım süreleri (açılış ölçümü için).</summary>
+        internal string LastConnectTiming { get; private set; }
+
+        /// <summary>
+        /// Servis COM nesnesini yaklaşık 7 saniyede veriyor (2026-12-24 ölçümü) ve bu süre UI iş parçacığında
+        /// pencereyi donduruyor. Açılışta nesne arka planda oluşturulur; sonraki bütün çağrılar yine UI
+        /// iş parçacığından yapılır. Arka planda oluşturulan nesne kullanılamazsa bırakılır ve
+        /// <see cref="Connect"/> eskisi gibi kendisi oluşturur.
+        /// </summary>
+        internal async System.Threading.Tasks.Task PrewarmAsync()
+        {
+            if (_disposed || _tickers != null || !_canWrite()) return;
+            int serviceId;
+            var procs = Process.GetProcessesByName(ServiceProcessName);
+            try
+            {
+                if (procs.Length != 1) return;   // hata mesajını Connect verir
+                serviceId = procs[0].Id;
+            }
+            finally
+            {
+                foreach (var process in procs) process.Dispose();
+            }
+
+            IVizTickers created;
+            try
+            {
+                created = await System.Threading.Tasks.Task.Run(() => (IVizTickers)new VizTickers());
+            }
+            catch (Exception ex) when (ex is COMException || ex is InvalidCastException)
+            {
+                return;
+            }
+            if (_disposed || _tickers != null || !_canWrite())
+            {
+                try { Marshal.FinalReleaseComObject(created); } catch { }
+                return;
+            }
+            try
+            {
+                created.ListTickers();   // nesne UI iş parçacığından çağrılabiliyor mu
+            }
+            catch (Exception ex) when (ex is COMException || ex is InvalidCastException || ex is InvalidComObjectException)
+            {
+                try { Marshal.FinalReleaseComObject(created); } catch { }
+                RaiseLog("Ticker ön bağlantısı kullanılamadı, normal bağlantıya dönülüyor. " + ex.Message);
+                return;
+            }
+            _tickers = created;
+            _serviceId = serviceId;
+        }
+
         public void Connect()
         {
             EnsureWritable();
             if (IsConnected) return;
 
+            var timer = Stopwatch.StartNew();
             var procs = Process.GetProcessesByName(ServiceProcessName);
             int serviceId;
             try
@@ -139,12 +192,15 @@ namespace HaberturkAnakumandaTicker.Viz
 
             // Yalnızca olay soketi koptuysa COM nesnelerini bırakmak yayındaki ticker'ı kapatır.
             if (_serviceId != serviceId) ReleaseCom();
+            long processMs = timer.ElapsedMilliseconds, comMs, listMs;
             string names;
             try
             {
                 if (_tickers == null) _tickers = new VizTickers();
                 _serviceId = serviceId;
+                comMs = timer.ElapsedMilliseconds;
                 names = (_tickers.ListTickers() ?? "").Replace("\n", " ").Trim();
+                listMs = timer.ElapsedMilliseconds;
             }
             catch (COMException ex)
             {
@@ -153,7 +209,9 @@ namespace HaberturkAnakumandaTicker.Viz
             }
 
             ConnectConsole();
-            RaiseLog("VizTicker bağlandı. Tanımlı ticker'lar: " + names);
+            LastConnectTiming = "süreç arama " + processMs + " ms, COM nesnesi " + (comMs - processMs) +
+                " ms, ticker listesi " + (listMs - comMs) + " ms, olay bağlantısı " + (timer.ElapsedMilliseconds - listMs) + " ms";
+            RaiseLog("VizTicker bağlandı (" + LastConnectTiming + "). Tanımlı ticker'lar: " + names);
         }
 
         public string ListTickers()
@@ -211,6 +269,13 @@ namespace HaberturkAnakumandaTicker.Viz
             var status = "ClearAll=" + ctl.ClearAll();
             CheckGroups(ctl, tickerName, Enumerable.Empty<string>(), status);
             RaiseLog(tickerName + ": temizlendi (" + status + ").");
+        }
+
+        /// <summary>Tekrar sayısı dolan öğeleri servis kendisi siler; bant yeniden verilmeden önce liste gönderilmeli.</summary>
+        internal void MarkEmpty(string tickerName)
+        {
+            _filled.Remove(tickerName);
+            ContentChanging?.Invoke(tickerName);
         }
 
         // COM int dönüşlerinin anlamı sürüme göre belirsiz. Destekleniyorsa isim listesini geri oku.

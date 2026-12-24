@@ -60,6 +60,12 @@ internal static class PlaylistTests
         kj.ValidateText();
         kj.Text1 += "!";
         Expect<ArgumentException>(kj.ValidateText);
+        kj.Text1 = "tekrar";
+        Check(TickerPlaylistBuilder.BuildSimple(MessageType.SD_TEK, new[] { kj }).Single().ToXml().Contains("<ttl>-1</ttl>"),
+            "tekrar sayısı verilmezse sürekli döner");
+        Check(TickerPlaylistBuilder.BuildSimple(MessageType.SD_TEK, new[] { kj }, 3).Single().ToXml().Contains("<ttl>3</ttl>"),
+            "tekrar sayısı öğeye yazılır");
+        Expect<ArgumentOutOfRangeException>(() => TickerPlaylistBuilder.BuildSimple(MessageType.SD_TEK, new[] { kj }, 0));
         kj.Text1 = "a\nb";
         Expect<ArgumentException>(kj.ValidateText);
     }

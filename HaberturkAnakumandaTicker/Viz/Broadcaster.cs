@@ -23,6 +23,100 @@ namespace HaberturkAnakumandaTicker.Viz
         {
             Viz = viz;
             Ticker = ticker;
+            Ticker.ContentChanging += source => _autoOut.Remove(source);
+            Ticker.EventReceived += OnTickerEvent;
+        }
+
+        // ------------------------------------------------------------------ tekrar sayısı dolunca otomatik AL
+
+        private sealed class AutoOut
+        {
+            internal MessageType Type;
+            internal bool Armed;     // gönderimden önce kuyruğa girmiş eski olaylar işlendi
+            internal bool Started;   // gönderimden sonra en az bir öğe banda girdi
+            internal bool Emptied;   // liste bitti, son metnin ekrandan çıkması bekleniyor
+            internal double PassSeconds;                          // ardışık iki girişin arası
+            internal readonly Stopwatch SinceRun = new Stopwatch();
+        }
+
+        /// <summary>
+        /// Liste bittikten sonra son metnin bandı boydan boya geçme süresi. App.config'te
+        /// "OtoAlGecikmeSn" ile değiştirilebilir (sahnedeki hız ya da kare hızı farklıysa).
+        /// </summary>
+        internal static double AutoOutDelaySeconds
+        {
+            get
+            {
+                double s;
+                string raw = System.Configuration.ConfigurationManager.AppSettings["OtoAlGecikmeSn"];
+                if (double.TryParse(raw, NumberStyles.Float, CultureInfo.InvariantCulture, out s) && s >= 0 && s <= 120)
+                    return s;
+                return SceneConfig.OverlayAutoOutSeconds;
+            }
+        }
+
+        private void ArmAutoOut(string source, MessageType type)
+        {
+            var pending = new AutoOut { Type = type };
+            _autoOut[source] = pending;
+            // Olaylar UI kuyruğundan gelir; önceki listenin bekleyen olayları bu işaretten önce işlenir.
+            var ui = SynchronizationContext.Current;
+            if (ui == null) pending.Armed = true;
+            else ui.Post(_ => pending.Armed = true, null);
+        }
+
+        private readonly Dictionary<string, AutoOut> _autoOut = new Dictionary<string, AutoOut>();
+
+        /// <summary>Tekrar sayısı dolup bant boşalınca ana banda dönüldü (UI durumu yenilesin).</summary>
+        public event Action<MessageType> AutoTakenOut;
+
+        /// <summary>
+        /// Öğeler tekrar sayısı (TTL) kadar gösterilince servis onları siler ve scroller boşalınca
+        /// "run SCROLLER_EMPTY" gönderir. Son metin ekrandan çıkmış olur; bant o anda alınır.
+        /// </summary>
+        private async void OnTickerEvent(TickerEvent e)
+        {
+            AutoOut pending;
+            if (e.Kind != "run" || e.Ticker == null || !_autoOut.TryGetValue(e.Ticker, out pending)) return;
+            if (!pending.Armed || pending.Emptied) return;
+            if (!e.IsScrollerEmpty)
+            {
+                if (pending.Started) pending.PassSeconds = pending.SinceRun.Elapsed.TotalSeconds;
+                pending.Started = true;
+                pending.SinceRun.Restart();
+                return;
+            }
+            // Liste gönderilirken (ClearAll) gelen boşalma olayı sayılmaz.
+            if (!pending.Started) return;
+            pending.Emptied = true;
+            try
+            {
+                // Olay, servisteki liste bitince gelir; son metin o anda banda yeni girmiştir.
+                // Karşı kenardan çıkana kadar beklenir. Olay metin girmeye başlarken geldiyse
+                // (önceki turlara göre çok erken) metnin kendi giriş süresi de eklenir.
+                double wait = AutoOutDelaySeconds;
+                double sinceRun = pending.SinceRun.Elapsed.TotalSeconds;
+                if (pending.PassSeconds > 0 && sinceRun < pending.PassSeconds / 2)
+                    wait += pending.PassSeconds - sinceRun;
+                Ticker.MarkEmpty(e.Ticker);          // ContentChanging kaydı siler; bekleme için geri konur
+                _autoOut[e.Ticker] = pending;
+                await Task.Delay(TimeSpan.FromSeconds(wait));
+                AutoOut current;
+                // Bu arada yeni liste gönderildiyse ya da bant temizlendiyse bu alma geçersiz.
+                if (!_autoOut.TryGetValue(e.Ticker, out current) || current != pending) return;
+                _autoOut.Remove(e.Ticker);
+                if (!Viz.IsConnected || Viz.ReadOnly) return;
+                var layers = ReadLayerStates();
+                if (layers == null || layers[0] != StopFor(pending.Type)) return;
+                await TakeOutAsync(pending.Type);
+                RaiseLog(SceneConfig.For(pending.Type).ElementSource + ": tekrar sayısı doldu, bant alındı (bekleme " +
+                    wait.ToString("0.0", CultureInfo.InvariantCulture) + " sn).");
+                AutoTakenOut?.Invoke(pending.Type);
+            }
+            catch (Exception ex)
+            {
+                RaiseLog("Otomatik AL yapılamadı: " + ex.Message);
+            }
         }
 
         /// <summary>Bilgi mesajları (UI'da gösterilir).</summary>
@@ -128,10 +222,22 @@ namespace HaberturkAnakumandaTicker.Viz
         /// <summary>Verilen mesajları tipin ticker'ına gönderir (önceki içerik silinir).</summary>
         public void Send(MessageType type, IEnumerable<TickerMessage> messages)
         {
+            Send(type, messages, -1);
+        }
+
+        /// <summary>
+        /// <paramref name="repeat"/> kez gösterilecek şekilde gönderir (-1 = sürekli). Sayılı gönderimde
+        /// bant boşalınca kendiliğinden alınır; yalnızca ana bandın üstündeki bantlar (SD Tek, Birazdan) için.
+        /// </summary>
+        public void Send(MessageType type, IEnumerable<TickerMessage> messages, int repeat)
+        {
+            if (repeat != -1 && type != MessageType.SD_TEK && type != MessageType.BIRAZDAN)
+                throw new VizException("Tekrar sayısı yalnızca Son Dakika Tek ve Birazdan bandında kullanılır.");
             EnsureLocalForTicker();
             Connect();
             var def = SceneConfig.For(type);
-            Ticker.ReplaceAll(def.ElementSource, TickerPlaylistBuilder.BuildSimple(type, messages));
+            Ticker.ReplaceAll(def.ElementSource, TickerPlaylistBuilder.BuildSimple(type, messages, repeat));
+            if (repeat != -1) ArmAutoOut(def.ElementSource, type);
         }
 
         // ------------------------------------------------------------------ yayına al / yayından al

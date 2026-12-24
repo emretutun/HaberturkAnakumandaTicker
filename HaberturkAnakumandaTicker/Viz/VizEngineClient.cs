@@ -52,7 +52,7 @@ namespace HaberturkAnakumandaTicker.Viz
             var list = new System.Collections.Generic.List<string> { Loopback };
             string raw = System.Configuration.ConfigurationManager.AppSettings["VizHosts"] ?? "";
             foreach (var part in raw.Split(new[] { ',', ';', ' ' }, StringSplitOptions.RemoveEmptyEntries))
-            {
+            { 
                 IPAddress a;
                 if (!IPAddress.TryParse(part, out a) || a.AddressFamily != AddressFamily.InterNetwork ||
                     a.ToString() != part) continue;

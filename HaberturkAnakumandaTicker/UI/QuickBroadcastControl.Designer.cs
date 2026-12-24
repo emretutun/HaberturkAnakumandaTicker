@@ -49,6 +49,8 @@
             this.lblCount2 = new System.Windows.Forms.Label();
             this.lblBumper = new System.Windows.Forms.Label();
             this.cmbBumper = new System.Windows.Forms.ComboBox();
+            this.lblRepeat = new System.Windows.Forms.Label();
+            this.cmbRepeat = new System.Windows.Forms.ComboBox();
             this.btnSave = new System.Windows.Forms.Button();
             this.btnSaveAir = new System.Windows.Forms.Button();
             this.lblListHint = new System.Windows.Forms.Label();
@@ -242,6 +244,33 @@
             this.cmbBumper.TabIndex = 13;
             this.cmbBumper.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
             this.cmbBumper.Items.AddRange(new object[] { "Yok", "Sessiz", "Sesli" });
+            //
+            // lblRepeat
+            //
+            this.lblRepeat.AutoEllipsis = true;
+            this.lblRepeat.ForeColor = System.Drawing.Color.FromArgb(73, 95, 112);
+            this.lblRepeat.Text = "Tekrar";
+            this.lblRepeat.UseMnemonic = false;
+            this.lblRepeat.Name = "lblRepeat";
+            this.lblRepeat.Anchor = (System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left);
+            this.lblRepeat.Location = new System.Drawing.Point(8, 108);
+            this.lblRepeat.Size = new System.Drawing.Size(54, 22);
+            this.lblRepeat.TabIndex = 14;
+            this.lblRepeat.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.lblRepeat.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            //
+            // cmbRepeat
+            //
+            this.cmbRepeat.DropDownStyle = System.Windows.Forms.ComboBoxStyle.DropDownList;
+            this.cmbRepeat.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(23)))), ((int)(((byte)(43)))), ((int)(((byte)(67)))));
+            this.cmbRepeat.FormattingEnabled = true;
+            this.cmbRepeat.Name = "cmbRepeat";
+            this.cmbRepeat.Anchor = (System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left);
+            this.cmbRepeat.Location = new System.Drawing.Point(65, 108);
+            this.cmbRepeat.Size = new System.Drawing.Size(80, 23);
+            this.cmbRepeat.TabIndex = 15;
+            this.cmbRepeat.Font = new System.Drawing.Font("Segoe UI", 9F, System.Drawing.FontStyle.Regular);
+            this.cmbRepeat.Items.AddRange(new object[] { "Sürekli", "1 kez", "3 kez", "5 kez" });
             //
             // btnSave
             //
@@ -470,6 +499,8 @@
             this.Controls.Add(this.lblListHint);
             this.Controls.Add(this.btnSaveAir);
             this.Controls.Add(this.btnSave);
+            this.Controls.Add(this.cmbRepeat);
+            this.Controls.Add(this.lblRepeat);
             this.Controls.Add(this.cmbBumper);
             this.Controls.Add(this.lblBumper);
             this.Controls.Add(this.lblCount2);
@@ -525,6 +556,8 @@
         private System.Windows.Forms.Label lblCount2;
         private System.Windows.Forms.Label lblBumper;
         private System.Windows.Forms.ComboBox cmbBumper;
+        private System.Windows.Forms.Label lblRepeat;
+        private System.Windows.Forms.ComboBox cmbRepeat;
         private System.Windows.Forms.Button btnSave;
         private System.Windows.Forms.Button btnSaveAir;
         private System.Windows.Forms.Label lblListHint;

@@ -27,6 +27,9 @@ namespace HaberturkAnakumandaTicker
         private bool _takingAllOut => _allOut != null;
         private bool _dbAvailable;
 
+        // Açılışta ticker servisi arka planda beklenirken durum "bağlanıyor" görünür.
+        private bool _tickerConnecting;
+
         public MainForm()
         {
             InitializeComponent();
@@ -114,11 +117,18 @@ namespace HaberturkAnakumandaTicker
             lblClock.Text = DateTime.Now.ToString("HH:mm:ss");
         }
 
-        protected override void OnShown(EventArgs e)
+        protected override async void OnShown(EventArgs e)
         {
             base.OnShown(e);
             if (_previewOnly) { btnLayout_Click(this, EventArgs.Empty); return; }
             if (_broadcaster == null || DesignMode) return;
+            // Servisin COM nesnesi ~7 sn'de geliyor; pencere donmasın diye arka planda beklenir.
+            _tickerConnecting = true;
+            RefreshStatus();
+            try { await _ticker.PrewarmAsync(); }
+            catch (Exception ex) { lblVizStatus.Text = "Ticker ön bağlantısı: " + ex.Message; }
+            finally { _tickerConnecting = false; }
+            if (IsDisposed || Disposing) return;
             Connect(false);
             playlistControl.StartListening(() => !_takingAllOut && btnConnect.Enabled && !IsDisposed);
             tmrStatus.Start();
@@ -329,8 +339,15 @@ namespace HaberturkAnakumandaTicker
                 _viz.ReadOnly ? "●  Salt okunur" : !_viz.IsLocal ? "●  Uzak Viz bağlı" :
                 ready ? "●  Viz ve ticker bağlı" : "●  Ticker bağlı değil";
             lblConnState.ForeColor = ready ? Ok : _viz.IsConnected ? Warn : Off;
+            bool connecting = _tickerConnecting && !_ticker.IsConnected;
+            if (connecting)
+            {
+                lblConnState.Text = "●  VizTicker bağlanıyor…";
+                lblConnState.ForeColor = Warn;
+            }
+            else if (ready && _viz.IsLocal) lblConnState.Text = "●  VizTicker bağlı";
             btnConnect.Text = ready ? "Yeniden bağlan" : "Bağlan";
-            controlPanel.UpdateState();
+            controlPanel.UpdateState(connecting);
             quickSonDakika.RefreshOnAir(st);
             quickBirazdan.RefreshOnAir(st);
             if (st == null || !ready) tobleronControl.ResetSession();

@@ -92,6 +92,13 @@ namespace HaberturkAnakumandaTicker.Viz
         public const string DirectorTickerIn = "TICKER_IN";
         public const double TickerInEnd = 0.6;
 
+        // SDTEK ve BIRAZDAN scroller'ları (sahne arşivinden okundu): genişlik 720, hız 1,2 birim/alan.
+        // Hesapla 12 sn (600 alan, 50 alan/sn) çıkıyor ama engine'de 13 sn beklenince bant 8-9 sn boş kaldı
+        // (2026-12-24, kullanıcı denemesi). Liste bittikten sonra son metnin çıkması için ölçülen süre:
+        // 4,5 sn'de son metin yaklaşık 1 sn erken kesildi; 5,5 sn'ye çıkarıldı.
+        // 5,5 sn'de çok az erken kaldı; 0,25 sn daha eklendi.
+        public const double OverlayAutoOutSeconds = 8.25;
+
         /// <summary>
         /// MainTickerLayer director'ında durakların zamanı (saniye) → durak adı.
         /// Her durağın birden fazla kopyası var (geçiş animasyonları farklı). 2026-10-05'te engine'de

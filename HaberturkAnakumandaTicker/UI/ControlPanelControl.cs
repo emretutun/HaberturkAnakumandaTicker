@@ -270,13 +270,16 @@ namespace HaberturkAnakumandaTicker.UI
                 btnSdKjSend.Enabled = available;
         }
 
-        internal void UpdateState()
+        internal void UpdateState(bool connecting = false)
         {
             bool connected = _ticker != null && _ticker.IsConnected;
             bool allowed = _viz != null && _viz.IsLocal && !_viz.ReadOnly;
+            connecting = connecting && !connected && allowed;
             if (_viz != null) chkAllowWrite.Text = "Yazma izni (" + _viz.Host + ":" + VizEngineClient.Port + ")";
-            lblTickerStatus.Text = connected ? "VizTicker: bağlı" : allowed ? "VizTicker: bağlı değil" : "VizTicker: devre dışı";
-            lblTickerStatus.ForeColor = connected ? btnMainIn.BackColor : lblLastEvent.ForeColor;
+            lblTickerStatus.Text = connected ? "VizTicker: bağlı" : connecting ? "VizTicker: bağlanıyor…" :
+                allowed ? "VizTicker: bağlı değil" : "VizTicker: devre dışı";
+            lblTickerStatus.ForeColor = connected ? btnMainIn.BackColor :
+                connecting ? System.Drawing.Color.FromArgb(180, 130, 0) : lblLastEvent.ForeColor;
             btnTickerConnect.Enabled = allowed && !connected;
         }
     }
