@@ -43,7 +43,7 @@ app.Use(async (ctx,next) => {
     catch (MySqlException ex) {
         ctx.Response.StatusCode = 503;
         await ctx.Response.WriteAsJsonAsync(new { error = ex.Number == 1146 ?
-            "Newscast tablosu bulunamadı. newscast_demo.sql dosyasını çalıştırın." :
+            "Newscast tablosu bulunamadı. veritabani/5_newscast_demo.sql dosyasını çalıştırın." :
             "MySQL işlemi başarısız. Hata kodu " + ex.Number });
     }
 });
