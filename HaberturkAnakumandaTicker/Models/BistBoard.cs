@@ -14,6 +14,8 @@ namespace HaberturkAnakumandaTicker.Models
         public decimal Last { get; set; }
         public decimal Close { get; set; }
         public long Volume { get; set; }
+        /// <summary>Değer finans tablosundan (tbl_security) geldi; elle düzenlenmez.</summary>
+        public bool IsLive { get; set; }
         public decimal Difference => Last - Close;
         public decimal Percent => Difference * 100m / Close;
     }

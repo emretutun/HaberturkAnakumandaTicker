@@ -33,6 +33,27 @@ internal static class EconomyTests
         Invalid(item, i => i.Value = 1000000000000m);
         Invalid(item, i => i.Value = -1000000000000m);
         Invalid(item, i => i.Value = 0.0000001m);
+        Invalid(item, i => i.SecCode = new string('x', 101));
+
+        // Finans tablosundan gelen fiyat: yön değişimin işaretinden, ondalık elle verilmediyse tablodan.
+        var dolar = new EconomyItem { DisplayName = "DOLAR", ShmBaseKey = "/economy/1590", SecCode = "USDTRY Curncy", Value = 1m, Change = 1 };
+        HaberturkAnakumandaTicker.Data.EconomyItemRepository.ApplyLive(dolar,
+            new HaberturkAnakumandaTicker.Data.EconomyItemRepository.SecurityPrice { LastPrice = 51.6275m, PriceChange = -0.0829m, Decimals = 4 });
+        if (dolar.Value != 51.6275m || dolar.Change != -1 || dolar.DecimalPlaces != 4 || !dolar.IsLive)
+            throw new Exception("Finans fiyatı kaleme uygulanmadı.");
+        var altin = new EconomyItem { DisplayName = "ALTIN", ShmBaseKey = "/economy/1415", DecimalPlaces = 2 };
+        HaberturkAnakumandaTicker.Data.EconomyItemRepository.ApplyLive(altin,
+            new HaberturkAnakumandaTicker.Data.EconomyItemRepository.SecurityPrice { LastPrice = 6046.751m, PriceChange = 0m, Decimals = 3 });
+        if (altin.DecimalPlaces != 2 || altin.Change != 0) throw new Exception("Elle verilen ondalık sayısı korunmadı.");
+        altin.Validate();
+
+        // Sponsor endeksi: önceki kapanış = son fiyat - değişim.
+        var bist = new BistQuote { Symbol = "BIST 100", IndexSlot = 1, Last = 1m, Close = 1m };
+        HaberturkAnakumandaTicker.Data.BistRepository.ApplyLive(bist, 11069.85m, 120.42m);
+        if (bist.Last != 11069.85m || bist.Close != 10949.43m || !bist.IsLive || Math.Round(bist.Percent, 2) != 1.10m)
+            throw new Exception("Endeks fiyatı finans tablosundan uygulanmadı.");
+        HaberturkAnakumandaTicker.Data.BistRepository.ApplyLive(bist, 0m, 0m);
+        if (bist.Last != 11069.85m) throw new Exception("Geçersiz endeks fiyatı kabul edildi.");
     }
 
     private static void Invalid(EconomyItem valid, Action<EconomyItem> change)

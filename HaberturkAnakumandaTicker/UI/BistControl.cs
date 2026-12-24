@@ -86,8 +86,9 @@ namespace HaberturkAnakumandaTicker.UI
         private void ShowSelection()
         {
             var q = Selected;
-            btnSave.Enabled = q != null;
-            lblSymbol.Text = q?.Symbol ?? "Kayıt seçin";
+            // Finans tablosundan gelen endeks burada düzenlenmez.
+            btnSave.Enabled = q != null && !q.IsLive;
+            lblSymbol.Text = q == null ? "Kayıt seçin" : q.IsLive ? q.Symbol + " (finans tablosundan)" : q.Symbol;
             if (q == null) return;
             numLast.Value = Math.Min(numLast.Maximum, Math.Max(numLast.Minimum, q.Last));
             numClose.Value = Math.Min(numClose.Maximum, Math.Max(numClose.Minimum, q.Close));

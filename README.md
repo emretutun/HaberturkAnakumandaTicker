@@ -110,7 +110,7 @@ Normal uygulamada düzenleme ekranı otomasyonu durdurmaz. İzole denemeler içi
 4. `SonDakikaTicker` ve `BirazdanTicker` ana katmanı paylaşır. `KJSonDakika` ikinci katmanı kullanır. Her katmanda aynı anda bir türü aktif tutun. Çakışma veya okuma hatasında otomatik komut gönderilmez. Metinler `sd_value1` içinde düz yazı veya JSON dizisi olabilir. KJ alt satırı `sd_value2` alanındadır.
 5. `AzSonraLogolu` ve `AzSonraCanli` az sonra grafiğini ön katmanda verir; üst satır `sd_value1`, isteğe bağlı alt satır `sd_value2` alanındadır. İkisinden yalnızca biri aktif olabilir. `AzSonraVideo` video kaynağı tanımlanana kadar reddedilir. Bu tür adları prova içindir.
 
-SD KJ üst satırı 40, alt satırı 62 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
+SD KJ üst satırı 42, alt satırı 64 karakterle sınırlıdır. Geçerlilik gönderim sırasında kontrol edilir.
 Yönetim'deki tek mesaj gönderiminde pasif veya süresi geçmiş kayıt için ayrıca onay istenir.
 
 Tobleron boş fiyatlı ürünleri atlar. Döngüde fiyatı olan aktif ürün kalmazsa Tobleron kapanır.
@@ -196,3 +196,36 @@ ht_ticker_db.sql   Veritabanı şeması ve örnek veriler
 ```
 
 Kaynak dosyalar **UTF-8 (BOM'lu)** kaydedilir (`.editorconfig`); Türkçe karakterler için bu gerekli.
+
+## Haber veritabanı (yayın düzeni)
+
+Haberler yayın veritabanındaki (`haberturktv_news`) tablo düzeninden okunur. Yerelde aynı tablolar `ht_ticker` içinde durur; `haber_db_kurulum.sql` onları kurar (yalnızca yerel MySQL'de çalıştırılır).
+
+| Bant | Tablo | Yayına giren kayıt | Sıra |
+|---|---|---|---|
+| Ana bant | `tbl_kayan_yazi` | `status = 1`, `onay = 1`, bitiş tarihi geçmemiş | `order` (bütün bant için tek) |
+| Kategoriler | `tbl_kayan_yazi_group` | `kyg_status = 1` | ilk haberin sıra numarası |
+| Son dakika (tek satır) | `tbl_sondakika_ticker` | `status = 1` | `order` |
+| Birazdan | `tbl_sondakika_ticker_birazdan` | `status = 1` | `order` |
+| Son dakika KJ | `tbl_son_dakika` | `rec_status = 1` (`yazi1` üst, `yazi2` alt, `yazi3` bumper 0/1/2) | `sira_no` |
+
+- Kayıt silinmez; durum sütunu `-1` yapılır.
+- Kulakçık ayracı kategori kodundan çıkarılır (`EKONOMI`, `DUNYA`, `SPOR`, `HAVA_YOL`, `HABER`/`GUNDEM`). 7 numaralı grup yayın veritabanında grup tablosunda yoktur; program onu GÜNDEM olarak tanır.
+- Kategoriler bu programdan değiştirilmez.
+- Programın kendi tabloları (panel düzenleri, ayarlar, ekonomi kalemleri) `HtTicker` bağlantısında kalır.
+
+Yayın veritabanına geçiş: `App.config` içinde `connectionStrings` altına `HaberDb` adlı ikinci bir bağlantı eklenir. Bu bağlantı yoksa haberler de `HtTicker` bağlantısından okunur.
+
+```xml
+<add name="HaberDb"
+     connectionString="Server=SUNUCU;Port=3306;Database=haberturktv_news;Uid=KULLANICI;Pwd=SIFRE;CharSet=utf8mb4;SslMode=None;"
+     providerName="MySql.Data.MySqlClient" />
+```
+
+Finans verileri (tobleron fiyatları) `tbl_security` tablosundan okunur. Yönetim > Ekonomi'de bir kalemin "Fiyat kodu" alanına tablodaki `sec_code` yazılırsa (örnek `USDTRY Curncy`) değer, yön ve ondalık sayısı oradan gelir; alan boşsa değer elle girilir. Tablo yayında başka bir veritabanında durduğu için `FinansDb` adlı üçüncü bir bağlantı eklenir; yoksa tablo `HtTicker` bağlantısında aranır. Yerelde tablo `finans_db_kurulum.sql` ile kurulur.
+
+```xml
+<add name="FinansDb"
+     connectionString="Server=SUNUCU;Port=3306;Database=haberturktv;Uid=KULLANICI;Pwd=SIFRE;CharSet=utf8mb4;SslMode=None;"
+     providerName="MySql.Data.MySqlClient" />
+```

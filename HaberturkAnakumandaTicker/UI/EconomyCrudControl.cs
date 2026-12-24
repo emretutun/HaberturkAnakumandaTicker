@@ -56,7 +56,7 @@ namespace HaberturkAnakumandaTicker.UI
             dgvItems.Rows.Clear();
             foreach (var item in _items)
             {
-                var r = dgvItems.Rows[dgvItems.Rows.Add(item.Id, item.DisplayName, item.ShmBaseKey,
+                var r = dgvItems.Rows[dgvItems.Rows.Add(item.Id, item.DisplayName, item.ShmBaseKey, item.SecCode ?? "",
                     item.DecimalPlaces.HasValue ? item.DecimalPlaces.Value.ToString() : "(2)",
                     item.SortOrder, item.IsActive ? "Evet" : "Hayır")];
                 r.Tag = item;
@@ -90,6 +90,7 @@ namespace HaberturkAnakumandaTicker.UI
             lblMode.Text = "Düzenleniyor: #" + item.Id;
             txtName.Text = item.DisplayName;
             txtShm.Text = item.ShmBaseKey;
+            txtSec.Text = item.SecCode ?? "";
             chkDefaultDecimal.Checked = !item.DecimalPlaces.HasValue;
             numDecimal.Value = Math.Min(numDecimal.Maximum, item.DecimalPlaces ?? 2);
             numSort.Value = Math.Max(numSort.Minimum, Math.Min(numSort.Maximum, item.SortOrder));
@@ -105,6 +106,7 @@ namespace HaberturkAnakumandaTicker.UI
             _filling = false;
             txtName.Text = "";
             txtShm.Text = "";
+            txtSec.Text = "";
             chkDefaultDecimal.Checked = false;
             numDecimal.Value = 2;
             numSort.Value = Math.Min(numSort.Maximum, _items.Count == 0 ? 1 : _items.Max(x => x.SortOrder) + 1);
@@ -118,6 +120,7 @@ namespace HaberturkAnakumandaTicker.UI
                 Id = _editingId,
                 DisplayName = txtName.Text.Trim(),
                 ShmBaseKey = txtShm.Text.Trim(),
+                SecCode = txtSec.Text.Trim() == "" ? null : txtSec.Text.Trim(),
                 DecimalPlaces = chkDefaultDecimal.Checked ? (byte?)null : (byte)numDecimal.Value,
                 SortOrder = (int)numSort.Value,
                 IsActive = chkActive.Checked

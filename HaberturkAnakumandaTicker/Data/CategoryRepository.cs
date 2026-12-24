@@ -1,118 +1,105 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
 using HaberturkAnakumandaTicker.Models;
 using MySql.Data.MySqlClient;
 
 namespace HaberturkAnakumandaTicker.Data
 {
+    /// <summary>
+    /// Ana bant kategorileri yayın veritabanındaki tbl_kayan_yazi_group tablosundan okunur.
+    /// Tabloda kulakçık şablonu ve sıra yoktur: şablon kategori kodundan, sıra o kategorinin
+    /// yayındaki ilk haberinin sıra numarasından çıkarılır (bantta sıra bütün haberler için tektir).
+    /// </summary>
     public class CategoryRepository
     {
-        private const string SelectSql =
-            "SELECT id, code, title, separator_template, sort_order, is_active FROM categories";
+        /// <summary>Yayın veritabanında haberleri olan ama grup tablosunda satırı bulunmayan gündem grubu.</summary>
+        internal const int GundemId = 7;
+
+        private const int NoNewsOrder = 100000;
 
         public List<Category> GetAll(bool onlyActive = false)
         {
-            string sql = SelectSql + (onlyActive ? " WHERE is_active = 1" : "") + " ORDER BY sort_order, id";
-            var list = new List<Category>();
-            using (var conn = Db.Open())
-            using (var cmd = new MySqlCommand(sql, conn))
-            using (var r = cmd.ExecuteReader())
+            var listed = new List<Category>();
+            var firstOrder = new Dictionary<int, int>();
+            using (var conn = Db.OpenNews())
             {
-                while (r.Read())
-                    list.Add(Map(r));
-            }
-            return list;
-        }
-
-        public Category GetById(int id)
-        {
-            using (var conn = Db.Open())
-            using (var cmd = new MySqlCommand(SelectSql + " WHERE id = @id", conn))
-            {
-                cmd.Parameters.AddWithValue("@id", id);
+                using (var cmd = new MySqlCommand("SELECT kyg_id, kyg_name, kyg_name_tr, kyg_status FROM tbl_kayan_yazi_group", conn))
                 using (var r = cmd.ExecuteReader())
-                    return r.Read() ? Map(r) : null;
+                {
+                    while (r.Read())
+                        listed.Add(new Category
+                        {
+                            Id = r.GetInt("kyg_id"),
+                            Code = r.GetString("kyg_name"),
+                            Title = r.GetString("kyg_name_tr"),
+                            SeparatorTemplate = SeparatorFor(r.GetString("kyg_name")),
+                            IsActive = r.GetInt("kyg_status") == 1
+                        });
+                }
+                using (var cmd = new MySqlCommand("SELECT kayan_yazi_group_id AS id, MIN(`order`) AS first_order FROM tbl_kayan_yazi WHERE " +
+                    TickerMessageRepository.MainPlayable + " GROUP BY kayan_yazi_group_id", conn))
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read()) firstOrder[r.GetInt("id")] = r.GetInt("first_order");
+                }
             }
+            var all = Merge(listed, firstOrder);
+            return onlyActive ? all.Where(c => c.IsActive).ToList() : all;
         }
 
-        public int Insert(Category c)
+        /// <summary>Tablodaki kategorilere tabloda olmayan grupları ekler ve yayın sırasına dizer.</summary>
+        internal static List<Category> Merge(IEnumerable<Category> listed, IDictionary<int, int> firstOrder)
         {
-            const string sql =
-                "INSERT INTO categories (code, title, separator_template, sort_order, is_active) " +
-                "VALUES (@code, @title, @sep, @sort, @active)";
-            using (var conn = Db.Open())
-            using (var cmd = new MySqlCommand(sql, conn))
+            var all = listed.ToList();
+            foreach (int id in firstOrder.Keys.Concat(new[] { GundemId }).Distinct())
+                if (all.All(c => c.Id != id)) all.Add(Unlisted(id));
+            foreach (var c in all)
             {
-                AddParams(cmd, c);
-                cmd.ExecuteNonQuery();
-                c.Id = (int)cmd.LastInsertedId;
-                return c.Id;
+                int order;
+                c.SortOrder = firstOrder.TryGetValue(c.Id, out order) ? order : NoNewsOrder + c.Id;
             }
+            return all.OrderBy(c => c.SortOrder).ThenBy(c => c.Id).ToList();
         }
 
-        public bool Update(Category c)
+        private static Category Unlisted(int id)
         {
-            const string sql =
-                "UPDATE categories SET code = @code, title = @title, separator_template = @sep, " +
-                "sort_order = @sort, is_active = @active WHERE id = @id";
-            using (var conn = Db.Open())
-            using (var cmd = new MySqlCommand(sql, conn))
-            {
-                AddParams(cmd, c);
-                cmd.Parameters.AddWithValue("@id", c.Id);
-                return cmd.ExecuteNonQuery() > 0;
-            }
-        }
-
-        /// <summary>
-        /// Kategoriye bagli mesaj varsa MySQL foreign key hatasi verir (MySqlException 1451).
-        /// </summary>
-        public bool Delete(int id)
-        {
-            using (var conn = Db.Open())
-            using (var cmd = new MySqlCommand("DELETE FROM categories WHERE id = @id", conn))
-            {
-                cmd.Parameters.AddWithValue("@id", id);
-                return cmd.ExecuteNonQuery() > 0;
-            }
-        }
-
-        private static void AddParams(MySqlCommand cmd, Category c)
-        {
-            cmd.Parameters.AddWithValue("@code", c.Code);
-            cmd.Parameters.AddWithValue("@title", c.Title);
-            cmd.Parameters.AddWithValue("@sep", c.SeparatorTemplate);
-            cmd.Parameters.AddWithValue("@sort", c.SortOrder);
-            cmd.Parameters.AddWithValue("@active", c.IsActive);
-        }
-
-        // V02 kurulumlarındaki bilinen beş ayracı V03'teki adıyla göster ve gönder.
-        // Boş (kulakçıksız) ve özel adlara otomatik ön ek koyma.
-        internal static string SceneSeparator(string name)
-        {
-            switch (name)
-            {
-                case "DUNYA_IN":
-                case "EKONOMI_IN":
-                case "GUNDEM_IN":
-                case "HAVAYOL_IN":
-                case "SPOR_IN":
-                    return "LCL_" + name;
-                default:
-                    return name;
-            }
-        }
-
-        private static Category Map(MySqlDataReader r)
-        {
+            bool gundem = id == GundemId;
             return new Category
             {
-                Id = r.GetInt("id"),
-                Code = r.GetString("code"),
-                Title = r.GetString("title"),
-                SeparatorTemplate = SceneSeparator(r.GetString("separator_template")),
-                SortOrder = r.GetInt("sort_order"),
-                IsActive = r.GetBool("is_active")
+                Id = id,
+                Code = gundem ? "GUNDEM" : "GRUP_" + id,
+                Title = gundem ? "GÜNDEM" : "GRUP " + id,
+                SeparatorTemplate = gundem ? SeparatorFor("GUNDEM") : "",
+                IsActive = true
             };
+        }
+
+        /// <summary>Kategori kodunun sahnedeki kulakçık ayracı. Karşılığı olmayan kategori kulakçıksız geçer.</summary>
+        internal static string SeparatorFor(string code)
+        {
+            switch ((code ?? "").Trim().Replace("_", "").ToUpperInvariant())
+            {
+                case "GUNDEM":
+                case "HABER": return "LCL_GUNDEM_IN";
+                case "EKONOMI": return "LCL_EKONOMI_IN";
+                case "DUNYA": return "LCL_DUNYA_IN";
+                case "SPOR": return "LCL_SPOR_IN";
+                case "HAVAYOL": return "LCL_HAVAYOL_IN";
+                default: return "";
+            }
+        }
+
+        // Kategoriler yayın veritabanında tanımlıdır ve bu programdan değiştirilmez.
+        public int Insert(Category c) { throw ReadOnly(); }
+        public bool Update(Category c) { throw ReadOnly(); }
+        public bool Delete(int id) { throw ReadOnly(); }
+
+        private static Exception ReadOnly()
+        {
+            return new InvalidOperationException(
+                "Kategoriler haber veritabanındaki tbl_kayan_yazi_group tablosunda tanımlıdır; bu ekrandan değiştirilemez. " +
+                "Kulakçık ve sıra, kategori kodundan ve haberlerin sıra numarasından çıkarılır.");
         }
     }
 }

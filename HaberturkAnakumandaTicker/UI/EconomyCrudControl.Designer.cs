@@ -32,6 +32,8 @@
             this.txtName = new System.Windows.Forms.TextBox();
             this.lblShm = new System.Windows.Forms.Label();
             this.txtShm = new System.Windows.Forms.TextBox();
+            this.lblSec = new System.Windows.Forms.Label();
+            this.txtSec = new System.Windows.Forms.TextBox();
             this.lblDecimal = new System.Windows.Forms.Label();
             this.numDecimal = new System.Windows.Forms.NumericUpDown();
             this.chkDefaultDecimal = new System.Windows.Forms.CheckBox();
@@ -43,6 +45,7 @@
             this.colId = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colName = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colShm = new System.Windows.Forms.DataGridViewTextBoxColumn();
+            this.colSec = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colDecimal = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSort = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colActive = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -171,6 +174,8 @@
             this.pnlEditor.Controls.Add(this.txtName);
             this.pnlEditor.Controls.Add(this.lblShm);
             this.pnlEditor.Controls.Add(this.txtShm);
+            this.pnlEditor.Controls.Add(this.lblSec);
+            this.pnlEditor.Controls.Add(this.txtSec);
             this.pnlEditor.Controls.Add(this.lblDecimal);
             this.pnlEditor.Controls.Add(this.numDecimal);
             this.pnlEditor.Controls.Add(this.chkDefaultDecimal);
@@ -194,7 +199,7 @@
             this.lblName.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.lblName.Location = new System.Drawing.Point(13, 3);
             this.lblName.Name = "lblName";
-            this.lblName.Size = new System.Drawing.Size(400, 24);
+            this.lblName.Size = new System.Drawing.Size(190, 24);
             this.lblName.TabIndex = 0;
             //
             // txtName
@@ -203,7 +208,7 @@
             this.txtName.Anchor = ((System.Windows.Forms.AnchorStyles)(((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Left) | System.Windows.Forms.AnchorStyles.Right)));
             this.txtName.Location = new System.Drawing.Point(16, 31);
             this.txtName.Name = "txtName";
-            this.txtName.Size = new System.Drawing.Size(398, 25);
+            this.txtName.Size = new System.Drawing.Size(188, 25);
             this.txtName.TabIndex = 1;
             //
             // lblShm
@@ -228,6 +233,29 @@
             this.txtShm.Name = "txtShm";
             this.txtShm.Size = new System.Drawing.Size(278, 25);
             this.txtShm.TabIndex = 3;
+            //
+            // lblSec
+            //
+            this.lblSec.ForeColor = System.Drawing.Color.FromArgb(82, 102, 125);
+            this.lblSec.Font = new System.Drawing.Font("Segoe UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(162)));
+            this.lblSec.AutoEllipsis = true;
+            this.lblSec.Text = "Fiyat kodu (boşsa elle)";
+            this.lblSec.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
+            this.lblSec.UseMnemonic = false;
+            this.lblSec.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.lblSec.Location = new System.Drawing.Point(217, 3);
+            this.lblSec.Name = "lblSec";
+            this.lblSec.Size = new System.Drawing.Size(200, 24);
+            this.lblSec.TabIndex = 10;
+            //
+            // txtSec
+            //
+            this.txtSec.MaxLength = 100;
+            this.txtSec.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
+            this.txtSec.Location = new System.Drawing.Point(220, 31);
+            this.txtSec.Name = "txtSec";
+            this.txtSec.Size = new System.Drawing.Size(196, 25);
+            this.txtSec.TabIndex = 11;
             //
             // lblDecimal
             //
@@ -336,6 +364,7 @@
                 this.colId,
                 this.colName,
                 this.colShm,
+                this.colSec,
                 this.colDecimal,
                 this.colSort,
                 this.colActive});
@@ -389,6 +418,15 @@
             this.colShm.ReadOnly = true;
             this.colShm.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
             this.colShm.Name = "colShm";
+            //
+            // colSec
+            //
+            this.colSec.FillWeight = 130F;
+            this.colSec.HeaderText = "Fiyat kodu";
+            this.colSec.MinimumWidth = 150;
+            this.colSec.ReadOnly = true;
+            this.colSec.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colSec.Name = "colSec";
             //
             // colDecimal
             //
@@ -457,6 +495,8 @@
         private System.Windows.Forms.TextBox txtName;
         private System.Windows.Forms.Label lblShm;
         private System.Windows.Forms.TextBox txtShm;
+        private System.Windows.Forms.Label lblSec;
+        private System.Windows.Forms.TextBox txtSec;
         private System.Windows.Forms.Label lblDecimal;
         private System.Windows.Forms.NumericUpDown numDecimal;
         private System.Windows.Forms.CheckBox chkDefaultDecimal;
@@ -468,6 +508,7 @@
         private System.Windows.Forms.DataGridViewTextBoxColumn colId;
         private System.Windows.Forms.DataGridViewTextBoxColumn colName;
         private System.Windows.Forms.DataGridViewTextBoxColumn colShm;
+        private System.Windows.Forms.DataGridViewTextBoxColumn colSec;
         private System.Windows.Forms.DataGridViewTextBoxColumn colDecimal;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSort;
         private System.Windows.Forms.DataGridViewTextBoxColumn colActive;

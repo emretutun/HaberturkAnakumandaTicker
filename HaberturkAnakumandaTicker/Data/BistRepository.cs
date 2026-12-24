@@ -26,7 +26,43 @@ namespace HaberturkAnakumandaTicker.Data
             {
                 throw new InvalidOperationException("Örnek BIST tablosu yok. ht_ticker üzerinde bist_demo.sql çalıştırın.", ex);
             }
+            ApplyLiveIndices(quotes);
             return quotes;
+        }
+
+        /// <summary>Endeksler sayfasındaki dört satırın finans tablosundaki (tbl_security) kodları, sıra 1-4.</summary>
+        internal static readonly string[] IndexSecCodes = { "XU100 Index", "XU030 Index", "XBANK Index", "XUSIN Index" };
+
+        /// <summary>
+        /// Dört endeksin fiyatını finans tablosundan okur. Tabloda etkin kaydı olmayan endeks
+        /// örnek değeriyle kalır. Hisseler (artan, düşen, hacim) bu tabloda güncel tutulmuyor.
+        /// </summary>
+        private static void ApplyLiveIndices(List<BistQuote> quotes)
+        {
+            using (var connection = Db.OpenFinance())
+            using (var cmd = new MySqlCommand("SELECT sec_code, last_price, price_change FROM tbl_security " +
+                "WHERE is_enabled = 1 AND sec_code IN (@c1, @c2, @c3, @c4)", connection))
+            {
+                for (int i = 0; i < IndexSecCodes.Length; i++) cmd.Parameters.AddWithValue("@c" + (i + 1), IndexSecCodes[i]);
+                using (var r = cmd.ExecuteReader())
+                {
+                    while (r.Read())
+                    {
+                        int slot = Array.FindIndex(IndexSecCodes, c => string.Equals(c, r.GetString(0), StringComparison.OrdinalIgnoreCase)) + 1;
+                        var q = quotes.Find(x => x.IndexSlot == slot);
+                        if (slot > 0 && q != null) ApplyLive(q, r.GetDecimal(1), r.GetDecimal(2));
+                    }
+                }
+            }
+        }
+
+        /// <summary>Önceki kapanış tabloda yok: son fiyattan değişim çıkarılarak bulunur.</summary>
+        internal static void ApplyLive(BistQuote q, decimal lastPrice, decimal priceChange)
+        {
+            if (lastPrice <= 0 || lastPrice - priceChange <= 0) return;
+            q.Last = lastPrice;
+            q.Close = lastPrice - priceChange;
+            q.IsLive = true;
         }
 
         internal static void Update(BistQuote original, decimal last, decimal close, long volume)

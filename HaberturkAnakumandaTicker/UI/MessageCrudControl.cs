@@ -298,7 +298,7 @@ namespace HaberturkAnakumandaTicker.UI
             if (!Ui.Confirm("#" + m.Id + " silinsin mi?\n\n" + m.Text1)) return;
             try
             {
-                _repo.Delete(m.Id);
+                _repo.Delete(m);
                 _editingId = 0;
                 ReloadData();
             }

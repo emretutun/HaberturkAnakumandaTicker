@@ -3,7 +3,7 @@
 namespace HaberturkAnakumandaTicker.Models
 {
     /// <summary>
-    /// ticker_messages.message_type ile birebir ayni isimler (DB'de ENUM string olarak tutuluyor).
+    /// Bant tipleri. Her tipin yayın veritabanında kendi tablosu var (TickerMessageRepository).
     /// </summary>
     public enum MessageType
     {
@@ -24,7 +24,7 @@ namespace HaberturkAnakumandaTicker.Models
     }
 
     /// <summary>
-    /// ticker_messages tablosu. Tum metin template'leri tek tabloda.
+    /// Bir bant mesajı. Dört haber tablosu bu ortak modele okunur.
     /// </summary>
     public class TickerMessage
     {
@@ -57,8 +57,8 @@ namespace HaberturkAnakumandaTicker.Models
                 throw new ArgumentException("Metin boş olamaz.");
             if (MessageType == MessageType.SD_KJ)
             {
-                CheckLine("SD KJ üst satır", Text1, 40);
-                CheckLine("SD KJ alt satır", Text2, 62);
+                CheckLine("SD KJ üst satır", Text1, 42);
+                CheckLine("SD KJ alt satır", Text2, 64);
             }
             else
                 CheckLine("Metin", Text1, 500);

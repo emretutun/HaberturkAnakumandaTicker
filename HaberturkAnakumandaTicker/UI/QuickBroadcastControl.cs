@@ -107,14 +107,14 @@ namespace HaberturkAnakumandaTicker.UI
         private void UpdateDraft()
         {
             // Yapıştırılan metni kesmeden fazla karakteri göster.
-            int limit = IsKj ? 40 : 500;
+            int limit = IsKj ? 42 : 500;
             int first = txtText1.Text.Trim().Length;
             int second = txtText2.Text.Trim().Length;
-            bool tooLong = first > limit || (IsKj && second > 62);
+            bool tooLong = first > limit || (IsKj && second > 64);
             lblCount1.Text = first + " / " + limit;
-            lblCount2.Text = second + " / 62";
+            lblCount2.Text = second + " / 64";
             lblCount1.ForeColor = first > limit ? btnOff.BackColor : lblSelected.ForeColor;
-            lblCount2.ForeColor = second > 62 ? btnOff.BackColor : lblSelected.ForeColor;
+            lblCount2.ForeColor = second > 64 ? btnOff.BackColor : lblSelected.ForeColor;
             lblModeHint.Text = tooLong ? "Sınır aşıldı" : "Yeni mesaj";
             lblModeHint.ForeColor = tooLong ? btnOff.BackColor : lblSelected.ForeColor;
             btnSave.Enabled = btnSaveAir.Enabled = _databaseAvailable && !_busy && first > 0 && !tooLong;
@@ -248,7 +248,7 @@ namespace HaberturkAnakumandaTicker.UI
             if (!Ui.Confirm("Seçili mesaj silinsin mi?\n\n" + m.Text1)) return;
             try
             {
-                _repo.Delete(m.Id);
+                _repo.Delete(m);
                 ReloadData();
             }
             catch (Exception ex) { Ui.Error(ex); }

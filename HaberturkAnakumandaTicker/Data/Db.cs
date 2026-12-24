@@ -25,7 +25,39 @@ namespace HaberturkAnakumandaTicker.Data
         /// <summary>Acilmis bir baglanti dondurur; using ile kullanin.</summary>
         public static MySqlConnection Open()
         {
-            var conn = new MySqlConnection(ConnectionString);
+            return Open(ConnectionString);
+        }
+
+        /// <summary>
+        /// Haber tablolarının (tbl_kayan_yazi, tbl_sondakika_ticker, tbl_son_dakika...) bağlantısı.
+        /// App.config'te "HaberDb" bağlantı cümlesi varsa o, yoksa programın kendi veritabanı kullanılır.
+        /// </summary>
+        public static MySqlConnection OpenNews()
+        {
+            var cs = ConfigurationManager.ConnectionStrings["HaberDb"];
+            var b = new MySqlConnectionStringBuilder(
+                cs != null && !string.IsNullOrWhiteSpace(cs.ConnectionString) ? cs.ConnectionString : ConnectionString);
+            // Haber tablolarında 0000-00-00 tarihleri olabilir.
+            b.ConvertZeroDateTime = true;
+            return Open(b.ConnectionString);
+        }
+
+        /// <summary>
+        /// Finans tablosunun (tbl_security) bağlantısı. App.config'te "FinansDb" bağlantı cümlesi
+        /// varsa o, yoksa programın kendi veritabanı kullanılır.
+        /// </summary>
+        public static MySqlConnection OpenFinance()
+        {
+            var cs = ConfigurationManager.ConnectionStrings["FinansDb"];
+            var b = new MySqlConnectionStringBuilder(
+                cs != null && !string.IsNullOrWhiteSpace(cs.ConnectionString) ? cs.ConnectionString : ConnectionString);
+            b.ConvertZeroDateTime = true;
+            return Open(b.ConnectionString);
+        }
+
+        private static MySqlConnection Open(string connectionString)
+        {
+            var conn = new MySqlConnection(connectionString);
             try
             {
                 conn.Open();

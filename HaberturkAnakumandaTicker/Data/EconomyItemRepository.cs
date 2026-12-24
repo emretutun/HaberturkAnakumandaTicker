@@ -8,7 +8,7 @@ namespace HaberturkAnakumandaTicker.Data
     public class EconomyItemRepository
     {
         private const string SelectSql =
-            "SELECT id, display_name, shm_base_key, decimal_places, value_num, change_dir, sort_order, is_active, updated_at FROM economy_items";
+            "SELECT id, display_name, shm_base_key, decimal_places, value_num, change_dir, sort_order, is_active, updated_at, sec_code FROM economy_items";
 
         private static bool _schemaChecked;
 
@@ -18,6 +18,7 @@ namespace HaberturkAnakumandaTicker.Data
             if (_schemaChecked) return;
             AddColumnIfMissing(conn, "value_num", "DECIMAL(18,6) NULL AFTER decimal_places");
             AddColumnIfMissing(conn, "change_dir", "TINYINT NOT NULL DEFAULT 0 AFTER value_num");
+            AddColumnIfMissing(conn, "sec_code", "VARCHAR(100) NULL");
             _schemaChecked = true;
         }
 
@@ -60,26 +61,74 @@ namespace HaberturkAnakumandaTicker.Data
                 while (r.Read())
                     list.Add(Map(r));
             }
+            ApplyLivePrices(list);
             return list;
         }
 
-        public EconomyItem GetById(int id)
+        /// <summary>
+        /// Fiyat kodu olan kalemlerin değerini, yönünü ve ondalık sayısını finans tablosundan
+        /// (tbl_security) okur. Tabloda etkin kaydı olmayan kalem elle girilen değeriyle kalır.
+        /// </summary>
+        private static void ApplyLivePrices(List<EconomyItem> items)
         {
-            using (var conn = Open())
-            using (var cmd = new MySqlCommand(SelectSql + " WHERE id = @id", conn))
+            var codes = new List<string>();
+            foreach (var i in items)
+                if (!string.IsNullOrWhiteSpace(i.SecCode) && !codes.Contains(i.SecCode)) codes.Add(i.SecCode);
+            if (codes.Count == 0) return;
+
+            var prices = new Dictionary<string, SecurityPrice>(StringComparer.OrdinalIgnoreCase);
+            using (var conn = Db.OpenFinance())
+            using (var cmd = new MySqlCommand())
             {
-                cmd.Parameters.AddWithValue("@id", id);
+                var names = new List<string>();
+                for (int n = 0; n < codes.Count; n++)
+                {
+                    names.Add("@c" + n);
+                    cmd.Parameters.AddWithValue("@c" + n, codes[n]);
+                }
+                cmd.Connection = conn;
+                cmd.CommandText = "SELECT sec_code, last_price, price_change, num_decimals FROM tbl_security " +
+                                  "WHERE is_enabled = 1 AND sec_code IN (" + string.Join(", ", names) + ")";
                 using (var r = cmd.ExecuteReader())
-                    return r.Read() ? Map(r) : null;
+                {
+                    while (r.Read())
+                        prices[r.GetString(0)] = new SecurityPrice
+                        {
+                            LastPrice = r.GetDecimal(1),
+                            PriceChange = r.GetDecimal(2),
+                            Decimals = Convert.ToInt32(r.GetValue(3))
+                        };
+                }
             }
+            foreach (var i in items)
+            {
+                SecurityPrice p;
+                if (!string.IsNullOrWhiteSpace(i.SecCode) && prices.TryGetValue(i.SecCode, out p)) ApplyLive(i, p);
+            }
+        }
+
+        internal struct SecurityPrice
+        {
+            public decimal LastPrice;
+            public decimal PriceChange;
+            public int Decimals;
+        }
+
+        /// <summary>Kalemde ondalık sayısı elle verilmişse o korunur; verilmemişse tablodaki kullanılır.</summary>
+        internal static void ApplyLive(EconomyItem item, SecurityPrice p)
+        {
+            item.Value = p.LastPrice;
+            item.Change = Math.Sign(p.PriceChange);
+            if (!item.DecimalPlaces.HasValue) item.DecimalPlaces = (byte)Math.Max(0, Math.Min(6, p.Decimals));
+            item.IsLive = true;
         }
 
         public int Insert(EconomyItem e)
         {
             e.Validate();
             const string sql =
-                "INSERT INTO economy_items (display_name, shm_base_key, decimal_places, value_num, change_dir, sort_order, is_active) " +
-                "VALUES (@name, @shm, @dec, @val, @chg, @sort, @active)";
+                "INSERT INTO economy_items (display_name, shm_base_key, decimal_places, value_num, change_dir, sort_order, is_active, sec_code) " +
+                "VALUES (@name, @shm, @dec, @val, @chg, @sort, @active, @sec)";
             using (var conn = Open())
             using (var cmd = new MySqlCommand(sql, conn))
             {
@@ -98,7 +147,7 @@ namespace HaberturkAnakumandaTicker.Data
             e.Validate();
             const string sql =
                 "UPDATE economy_items SET display_name = @name, shm_base_key = @shm, decimal_places = @dec, " +
-                "sort_order = @sort, is_active = @active WHERE id = @id";
+                "sort_order = @sort, is_active = @active, sec_code = @sec WHERE id = @id";
             using (var conn = Open())
             using (var cmd = new MySqlCommand(sql, conn))
             {
@@ -187,6 +236,7 @@ namespace HaberturkAnakumandaTicker.Data
             cmd.Parameters.AddWithValue("@dec", Db.ToDb(e.DecimalPlaces));
             cmd.Parameters.AddWithValue("@sort", e.SortOrder);
             cmd.Parameters.AddWithValue("@active", e.IsActive);
+            cmd.Parameters.AddWithValue("@sec", string.IsNullOrWhiteSpace(e.SecCode) ? (object)DBNull.Value : e.SecCode.Trim());
         }
 
         private static EconomyItem Map(MySqlDataReader r)
@@ -203,7 +253,8 @@ namespace HaberturkAnakumandaTicker.Data
                 Change = r.GetInt("change_dir"),
                 SortOrder = r.GetInt("sort_order"),
                 IsActive = r.GetBool("is_active"),
-                UpdatedAt = r.GetDateTime("updated_at")
+                UpdatedAt = r.GetDateTime("updated_at"),
+                SecCode = r.GetStringOrNull("sec_code")
             };
             item.RememberValues();
             return item;

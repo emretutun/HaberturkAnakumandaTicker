@@ -49,11 +49,11 @@ internal static class DesignerTests
             quick.SetDatabaseAvailable(true);
             Check(publish.Enabled, "Bağlantı sonrası geçerli taslak");
             Find<RadioButton>(quick, "rbKj").Checked = true;
-            draft.Text = new string('a', 41);
+            draft.Text = new string('a', 43);
             Check(!publish.Enabled, "KJ üst satır sınırı");
-            draft.Text = new string('a', 40);
+            draft.Text = new string('a', 42);
             Check(publish.Enabled, "KJ üst satır geçerli");
-            Find<TextBox>(quick, "txtText2").Text = new string('b', 63);
+            Find<TextBox>(quick, "txtText2").Text = new string('b', 65);
             Check(!publish.Enabled, "KJ alt satır sınırı");
             var sponsor = Find<SponsorControl>(main, "_sponsor");
             sponsor.Initialize(null);

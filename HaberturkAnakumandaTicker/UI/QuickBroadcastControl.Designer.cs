@@ -208,7 +208,7 @@
             //
             this.lblCount2.AutoEllipsis = true;
             this.lblCount2.ForeColor = System.Drawing.Color.FromArgb(73, 95, 112);
-            this.lblCount2.Text = "0 / 62";
+            this.lblCount2.Text = "0 / 64";
             this.lblCount2.UseMnemonic = false;
             this.lblCount2.Name = "lblCount2";
             this.lblCount2.Anchor = (System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right);

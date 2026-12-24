@@ -32,6 +32,15 @@ namespace HaberturkAnakumandaTicker.Models
         public bool IsActive { get; set; }
         public DateTime UpdatedAt { get; set; }
 
+        /// <summary>
+        /// Finans tablosundaki (tbl_security) kayıt kodu, örnek: "USDTRY Curncy". Doluysa fiyat,
+        /// yön ve ondalık sayısı o kayıttan okunur. Boşsa değer elle girilir.
+        /// </summary>
+        public string SecCode { get; set; }
+
+        /// <summary>Değer bu okumada finans tablosundan geldi (elle düzenlenmez).</summary>
+        public bool IsLive { get; internal set; }
+
         // updated_at saniye hassasiyetinde. Aynı saniyedeki fiyat değişikliklerini de koru.
         internal decimal? OriginalValue { get; private set; }
         internal int OriginalChange { get; private set; }
@@ -51,6 +60,8 @@ namespace HaberturkAnakumandaTicker.Models
             if (ShmBaseKey == null || ShmBaseKey.Length > 100 ||
                 !Regex.IsMatch(ShmBaseKey, @"\A/economy/[A-Za-z0-9_.-]+\z"))
                 throw new ArgumentException(DisplayName + ": SHM anahtarı /economy/LOGO_KODU biçiminde olmalı (örnek /economy/1604).");
+            if (SecCode != null && SecCode.Length > 100)
+                throw new ArgumentException(DisplayName + ": fiyat kodu en fazla 100 karakter olabilir.");
             if (DecimalPlaces > 6)
                 throw new ArgumentException(DisplayName + ": ondalık basamak sayısı 0 ile 6 arasında olmalı.");
             const decimal max = 999999999999.999999m;

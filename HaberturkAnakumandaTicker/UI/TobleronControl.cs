@@ -118,7 +118,8 @@ namespace HaberturkAnakumandaTicker.UI
                     EconomyItem old;
                     if (!_sent.TryGetValue(i.Id, out old)) { changed.Add(i.DisplayName); continue; }
                     if (Signature(old) == Signature(i)) continue;
-                    if (i.Value.HasValue && old.Value.HasValue && i.Value != old.Value && Math.Sign(i.Change) == Math.Sign(old.Change))
+                    // Finans tablosundan gelen kalemin yönü de oradan gelir; hesaplanmaz.
+                    if (!i.IsLive && i.Value.HasValue && old.Value.HasValue && i.Value != old.Value && Math.Sign(i.Change) == Math.Sign(old.Change))
                     {
                         int direction = Math.Sign(i.Value.Value - old.Value.Value);
                         if (direction != i.Change && !_repo.TryUpdateDirection(i, direction))
@@ -173,6 +174,7 @@ namespace HaberturkAnakumandaTicker.UI
                 {
                     var r = dgvItems.Rows[dgvItems.Rows.Add(i.DisplayName, FormatValue(i), colChange.Items[ChangeIndex(i.Change)], i.IsActive, i.LogoCode)];
                     r.Tag = i;
+                    LockLiveCells(r, i);
                 }
                 _edited.Clear();
                 _editedValues.Clear();
@@ -198,8 +200,17 @@ namespace HaberturkAnakumandaTicker.UI
                 r.Cells[colActive.Index].Value = i.IsActive;
                 r.Cells[colLogo.Index].Value = i.LogoCode;
                 r.Tag = i;
+                LockLiveCells(r, i);
             }
             _filling = false;
+        }
+
+        /// <summary>Fiyatı finans tablosundan gelen satırda değer ve yön elle değiştirilemez.</summary>
+        private void LockLiveCells(DataGridViewRow r, EconomyItem i)
+        {
+            r.Cells[colValue.Index].ReadOnly = i.IsLive;
+            r.Cells[colChange.Index].ReadOnly = i.IsLive;
+            r.Cells[colValue.Index].ToolTipText = i.IsLive ? "Finans tablosundan geliyor: " + i.SecCode : "";
         }
 
         internal static string FormatValue(EconomyItem i)
