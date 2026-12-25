@@ -24,7 +24,7 @@ namespace HaberturkAnakumandaTicker.Data
             }
             catch (MySqlException ex) when (ex.Number == 1146)
             {
-                throw new InvalidOperationException("Örnek BIST tablosu yok. ht_ticker üzerinde veritabani/4_bist_demo.sql çalıştırın.", ex);
+                throw new InvalidOperationException("Örnek BIST tablosu yok. Veritabanını veritabani/ht_ticker.sql ile kurun.", ex);
             }
             ApplyLiveIndices(quotes);
             return quotes;

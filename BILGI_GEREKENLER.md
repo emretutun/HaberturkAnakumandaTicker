@@ -191,7 +191,7 @@ Yanıt bekleyenler (uzmana sorulacak):
 
 ## Yayın veritabanı düzenine geçiş — yerelde yapıldı, canlıya bağlanılmadı
 
-- 2026-12-24: Program haberleri artık yayın veritabanının (`haberturktv_news`) tablo düzeninden okuyor. Yerelde aynı tablolar `ht_ticker` içinde; `veritabani/2_haber_db_kurulum.sql` kurar. Tablo ve kural özeti README'de "Haber veritabanı" bölümünde. Yerel okuma doğrulandı, engine'de denenecek.
+- 2026-12-24: Program haberleri artık yayın veritabanının (`haberturktv_news`) tablo düzeninden okuyor. Yerelde aynı tablolar `ht_ticker` içinde; `veritabani/ht_ticker.sql` kurar. Tablo ve kural özeti README'de "Haber veritabanı" bölümünde. Yerel okuma doğrulandı, engine'de denenecek.
 - Canlı sunucuya hiç bağlanılmadı. Geçiş günü `App.config` içine `HaberDb` bağlantısı eklenecek (sunucu, kullanıcı adı, şifre).
 - Canlıdan `SELECT` ile öğrenilenler: canlı veri `haberturktv_news` içinde, `haberturktv` içindeki aynı adlı tablolar boş. Ana bantta yalnızca 2 (EKONOMİ), 3 (SPOR), 6 (DÜNYA) ve 7 numaralı gruplar kullanılıyor. Sosyal medya satırı her kategorinin son haberi olarak normal haber gibi duruyor.
 - [ ] **Uzmana sorulacak:** 7 numaralı grup `tbl_kayan_yazi_group` tablosunda yok ama en çok haber orada. Adı ne, kulakçıkta ne yazıyor? Şimdilik GÜNDEM sayıldı.
@@ -202,7 +202,8 @@ Yanıt bekleyenler (uzmana sorulacak):
 - [ ] SD KJ sınırları canlıdaki gibi 42 ve 64 karaktere çıkarıldı. Sahnede bu uzunluklar sığıyor mu, engine'de bakılacak.
 - [ ] Geçişten sonra programın mesaj ekleme ve silme düğmeleri de `HaberDb` bağlantısına gider. Kullanıcı yalnızca `SELECT` yetkiliyse sunucu reddeder; bu ekranların o durumda gizlenip gizlenmeyeceğine karar verilecek.
 - [ ] Yönetim'deki kategori ekleme, düzenleme ve silme artık çalışmıyor (kategoriler veritabanından geliyor). Ekran kaldırılacak mı, salt okunur mu kalacak?
-- [ ] Yereldeki eski `ticker_messages` ve `categories` tabloları duruyor ama kullanılmıyor. Silinip silinmeyeceğine karar verilecek.
+- 2026-12-25: Kurulum tek dosyaya indirildi (`veritabani/ht_ticker.sql`); boş bir veritabanında sıfırdan denendi. Yeni kurulumda eski `ticker_messages` ve `categories` tabloları yok.
+- [ ] Geliştirme bilgisayarındaki eski `ht_ticker` içinde bu iki tablo hâlâ duruyor ve `playlist_template_items` tablosu eski `categories` tablosuna bağlı (`fk_pti_category`). Bu yüzden orada GÜNDEM (7) içeren bir yayın şablonu kaydedilemeyebilir. Yeni kurulumda bu bağ yok.
 
 ## Tam geçiş için gerekenler (2026-12-24)
 
@@ -248,7 +249,7 @@ Canlıya almadan önce kapanması gerekenler:
 - Eski yerel kayıtlardaki `/economy/1604` gibi sayılar `sec_id` değil; sahnenin logo kodu. Olduğu gibi kaldı.
 - Programda yapılan: `economy_items` tablosuna `sec_code` sütunu eklendi (Yönetim > Ekonomi'de "Fiyat kodu"). Kod doluysa değer `last_price`, yön `price_change` işareti, ondalık (kalemde elle verilmemişse) `num_decimals` olarak `tbl_security`'den okunur ve tobleron ekranında o satırın değeri elle değiştirilemez. Kod boşsa ya da tabloda etkin kaydı yoksa eskisi gibi elle girilir.
 - Hangi kalemin hangi sırayla döneceği canlı tabloda yok; programın kendi tablosunda (`economy_items`) kalıyor.
-- Yerel kurulum: `veritabani/3_finans_db_kurulum.sql` (tabloyu canlıdaki tanımla kurar, 11 örnek kayıt ekler, dört kalemi eşleştirir). Yalnızca yerel MySQL'de çalıştırıldı.
+- Yerel kurulum: `veritabani/ht_ticker.sql` (tabloyu canlıdaki tanımla kurar, 11 örnek kayıt ekler, dört kalemi eşleştirir). Yalnızca yerel MySQL'de çalıştırıldı.
 - Geçiş günü `App.config` içine `FinansDb` bağlantısı eklenecek (veritabanı `haberturktv`). Bağlantı yoksa `tbl_security` programın kendi veritabanında aranır. Program bu tablodan yalnızca okur.
 - Eski kod ayrıca `mediator` veritabanındaki `tbl_service_trigger` tablosuna kayıt yazıp kapatıyor (`service_id = 2`). Bu bir yazma işlemi; ne yaptığı bilinmeden programa eklenmedi.
 - Kodda bir de `bloombergtv` veritabanı tanımlı ama finans ekranı onu kullanmıyor.

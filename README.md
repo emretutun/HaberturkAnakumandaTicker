@@ -14,7 +14,7 @@ Windows Forms (.NET Framework 4.8, x86) anakumanda uygulaması.
 | `README.md` | Bu belge: kurulum, kullanım, yapı |
 | `BILGI_GEREKENLER.md` | Yapılanlar, denenmeyenler, açık sorular, canlıya hazırlık durumu |
 | `HaberturkAnakumandaTicker/` | Uygulamanın kodu (`Data`, `Models`, `Viz`, `UI`, `lib`) |
-| `veritabani/` | Yerel MySQL kurulum dosyaları, çalıştırma sırasıyla numaralı |
+| `veritabani/ht_ticker.sql` | Yerel MySQL kurulumu, tek dosya |
 | `NewscastTest/` | Newscast provası için küçük yerel site |
 
 ## Kurulum
@@ -23,17 +23,7 @@ Gerekenler: Windows, Visual Studio 2022+, yerel MySQL 8, aynı makinede Viz Engi
 VizTickerService 3.1 (yönetici olarak, tek süreç), Graphic Hub'da
 `HABERTURK_2026/ANAKUMANDA/TICKER/HT_TICKER_2026_V03` sahnesi.
 
-1. **Veritabanı.** `veritabani/` içindeki dosyaları yerel MySQL'de sırayla çalıştırın. Yayın sunucusunda çalıştırmayın.
-
-   | Dosya | Ne kurar | Zorunlu mu |
-   |---|---|---|
-   | `1_ht_ticker_db.sql` | `ht_ticker` veritabanı, programın kendi tabloları, örnek veriler. Yalnızca boş ortamda, bir kez. | Evet |
-   | `2_haber_db_kurulum.sql` | Haber tabloları, yayın veritabanı düzeninde | Evet |
-   | `3_finans_db_kurulum.sql` | Finans tablosu `tbl_security` ve örnek fiyatlar | Evet |
-   | `4_bist_demo.sql` | Sponsor piyasa tabloları için örnek hisseler | Sponsor provası için |
-   | `5_newscast_demo.sql` | Newscast provası için kapalı test kayıtları | Newscast provası için |
-
-   2–5 tekrar çalıştırılabilir; mevcut kayıtları bozmaz.
+1. **Veritabanı.** `veritabani/ht_ticker.sql` dosyasını yerel MySQL'de bir kez çalıştırın (MySQL Workbench'te açıp tamamını çalıştırmak yeterli). `ht_ticker` veritabanını, bütün tabloları ve örnek kayıtları kurar: haberler, finans tablosu, sponsor için örnek hisseler ve Newscast provası kayıtları. Yayın sunucusunda çalıştırmayın. Var olan bir `ht_ticker` üzerinde çalışmaz ve hiçbir şeyi silmez.
 2. **Bağlantı.** Sunucu, kullanıcı adı ve parola `HaberturkAnakumandaTicker/App.config` içindeki `HtTicker` bağlantısında durur; kendi yerel MySQL bilgilerinizi yazın.
 3. **Derleme.** `HaberturkAnakumandaTicker.slnx` dosyasını açıp derleyin (çıktı her yapılandırmada x86). VizTicker COM interop'u `HaberturkAnakumandaTicker/lib/Interop.VIZTICKERLib.dll` olarak projededir.
 4. **Sahneler.** VIA arşivleri bu klasörde değildir, ayrı verilir: ana sahne için `haberturkticker.via`, Az Sonra için `httickerazsonra.via`, Sponsor için `htsponsorsahne.via`. Test Graphic Hub'ına klasör yapısını koruyarak aktarın; aktarmadan önce harici medya yollarını kontrol edin.
@@ -136,7 +126,7 @@ Normal uygulamada düzenleme ekranı otomasyonu durdurmaz. İzole denemeler içi
 ### Yayına hazırlarken
 
 1. **ANA BANDI VER** geçerli haberleri okuyup başlatır. Kategori sırası korunur. Kategori içinde önce eklenme tarihi, sonra kayıt numarası azalan sıradadır. Yayında değişen liste otomatik yenilenir.
-2. `ht_ticker` üzerinde `veritabani/5_newscast_demo.sql` çalıştırın. **Newscast dinle** açılışta açıktır. Yalnızca `is_debug=1` durumları işlenir.
+2. **Newscast dinle** açılışta açıktır. Yalnızca `is_debug=1` durumları işlenir.
 3. `status=1` kaydı otomatik verilir. Aynı içerik tekrar tetiklenmez. Değişen metin yenilenir. `status=0` olunca dinleyicinin verdiği içerik alınır. Dinleyici kapatılınca otomatik işlemler durur. F12 dinlemeyi kapatır ve grafikleri alır. Yeniden açıldığında aktif kayıtlar tekrar değerlendirilir.
 4. `SonDakikaTicker` ve `BirazdanTicker` ana katmanı paylaşır. `KJSonDakika` ikinci katmanı kullanır. Her katmanda aynı anda bir türü aktif tutun. Çakışma veya okuma hatasında otomatik komut gönderilmez. Metinler `sd_value1` içinde düz yazı veya JSON dizisi olabilir. KJ alt satırı `sd_value2` alanındadır.
 5. `AzSonraLogolu` ve `AzSonraCanli` az sonra grafiğini ön katmanda verir; üst satır `sd_value1`, isteğe bağlı alt satır `sd_value2` alanındadır. İkisinden yalnızca biri aktif olabilir. `AzSonraVideo` video kaynağı tanımlanana kadar reddedilir. Bu tür adları prova içindir.
@@ -204,7 +194,7 @@ Kaynak dosyalar **UTF-8 (BOM'lu)** kaydedilir (`.editorconfig`); Türkçe karakt
 
 ## Haber veritabanı (yayın düzeni)
 
-Haberler yayın veritabanındaki (`haberturktv_news`) tablo düzeninden okunur. Yerelde aynı tablolar `ht_ticker` içinde durur; `veritabani/2_haber_db_kurulum.sql` onları kurar (yalnızca yerel MySQL'de çalıştırılır).
+Haberler yayın veritabanındaki (`haberturktv_news`) tablo düzeninden okunur. Yerelde aynı tablolar `ht_ticker` içinde durur; `veritabani/ht_ticker.sql` onları kurar.
 
 | Bant | Tablo | Yayına giren kayıt | Sıra |
 |---|---|---|---|
@@ -227,7 +217,7 @@ Yayın veritabanına geçiş: `App.config` içinde `connectionStrings` altına `
      providerName="MySql.Data.MySqlClient" />
 ```
 
-Finans verileri (tobleron fiyatları) `tbl_security` tablosundan okunur. Yönetim > Ekonomi'de bir kalemin "Fiyat kodu" alanına tablodaki `sec_code` yazılırsa (örnek `USDTRY Curncy`) değer, yön ve ondalık sayısı oradan gelir; alan boşsa değer elle girilir. Tablo yayında başka bir veritabanında durduğu için `FinansDb` adlı üçüncü bir bağlantı eklenir; yoksa tablo `HtTicker` bağlantısında aranır. Yerelde tablo `veritabani/3_finans_db_kurulum.sql` ile kurulur.
+Finans verileri (tobleron fiyatları) `tbl_security` tablosundan okunur. Yönetim > Ekonomi'de bir kalemin "Fiyat kodu" alanına tablodaki `sec_code` yazılırsa (örnek `USDTRY Curncy`) değer, yön ve ondalık sayısı oradan gelir; alan boşsa değer elle girilir. Tablo yayında başka bir veritabanında durduğu için `FinansDb` adlı üçüncü bir bağlantı eklenir; yoksa tablo `HtTicker` bağlantısında aranır. Yerelde tablo `veritabani/ht_ticker.sql` ile kurulur.
 
 ```xml
 <add name="FinansDb"
